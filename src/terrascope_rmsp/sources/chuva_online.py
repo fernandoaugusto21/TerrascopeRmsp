@@ -37,10 +37,10 @@ from terrascope.core import config
 from terrascope.core.layer import LayerRender, Marker, SliderSpec
 from terrascope.core.view import View
 
-from terrascope_br import store
-from terrascope_br._i18n import _
-from terrascope_br.base import SourceLayer, key
-from terrascope_br.net import SourceError, get
+from terrascope_rmsp import store
+from terrascope_rmsp._i18n import _
+from terrascope_br_core.base import SourceLayer, key
+from terrascope_br_core.net import SourceError, get
 
 # The core's slider has a play button from the version that added SliderSpec.playing.
 _PLAY_BUTTON = "playing" in getattr(SliderSpec, "__dataclass_fields__", {})

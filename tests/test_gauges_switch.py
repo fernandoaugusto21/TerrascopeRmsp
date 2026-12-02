@@ -5,9 +5,7 @@ from __future__ import annotations
 
 from terrascope.core.view import View
 
-from terrascope_br.base import SourceLayer
-from terrascope_br.sources import spaguas
-from terrascope_br.sources.inpe import FireLayer
+from terrascope_rmsp.sources import spaguas
 
 SAO_PAULO_VIEW = View(-47.0, -22.5, 6.0, 182, 50)
 READING = {"lat": -23.55, "lon": -46.63, "mm": 0.0, "station": "Se", "owner": "SP Aguas",
@@ -56,12 +54,3 @@ def test_does_not_fetch_while_switched_off(monkeypatch):
     assert calls == []
 
 
-def test_layers_without_a_switch_keep_the_core_key():
-    fires = FireLayer()
-    assert SourceLayer.switch_action == ""
-    assert fires.switch_action == ""
-    fires.enabled = True
-    if fires.toggle_key:
-        assert fires.handle_key(ord(fires.toggle_key)) is True
-        assert fires.enabled is False, "without a switch the key keeps turning the layer off"
-    assert fires.legend_lines()[0].action in (None, "")

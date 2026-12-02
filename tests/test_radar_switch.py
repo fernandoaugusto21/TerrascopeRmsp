@@ -9,8 +9,8 @@ import pytest
 
 from terrascope.core import config
 from terrascope.core.view import View
-from terrascope_br import store
-from terrascope_br.sources import chuva_online as radar
+from terrascope_rmsp import store
+from terrascope_rmsp.sources import chuva_online as radar
 
 SAO_PAULO_VIEW = View(-46.7, -23.56, 16.0, 182, 50)
 RAIN = (Path(__file__).parent / "data" / "chuva_loop10.png").read_bytes()

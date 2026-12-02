@@ -22,17 +22,19 @@ jobs:
         with:
           python-version: "3.13"
 
-      # The plugin needs a Terrascope core with plugin support, which PyPI does not
-      # have yet: install the core from the main branch of its repository.
-      - name: Install the core and the plugin
+      # The plugin needs a Terrascope core with plugin support and weather providers, and
+      # TerrascopeBrCore, neither of them on PyPI: install both from the main branch of
+      # their repositories.
+      - name: Install the core, TerrascopeBrCore and the plugin
         shell: bash
         run: |
           python -m pip install --upgrade pip
           python -m pip install "terrascope @ git+https://github.com/fernandoaugusto21/Terrascope@main"
+          python -m pip install "terrascope-br-core @ git+https://github.com/fernandoaugusto21/TerrascopeBrCore@main"
           python -m pip install -e ".[dev]"
 
       - name: Check the plugin loads
-        run: python -m terrascope_br
+        run: python -m terrascope_rmsp
 
       - name: Tests
         run: python -m pytest -q

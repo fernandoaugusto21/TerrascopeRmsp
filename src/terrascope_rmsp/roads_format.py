@@ -37,7 +37,7 @@ SCALE = 10_000_000                       # degrees -> int32 (about 1 cm)
 BBOX = (-47.21, -24.06, -45.69, -23.18)  # west, south, east, north (Região Metropolitana de São Paulo)
 ATTRIBUTION = "© OpenStreetMap contributors (ODbL 1.0)"
 LAT_RANGE = 142.0                        # degrees of latitude in a full view (map.lat_min -58 .. lat_max 84)
-DOT_ROWS = 58 * 4                        # braille dot rows of the BRASIL tab (58 cell rows)
+DOT_ROWS = 58 * 4                        # braille dot rows of the GRANDE SP tab (58 cell rows)
 METRES_PER_DEGREE_LAT = 111_200.0
 
 # Zoom where each range starts; the last value is the end of the last range.
@@ -60,7 +60,7 @@ HIGHWAY_VALUES = tuple(sorted(HIGHWAY_TO_CLASS))
 
 
 def metres_per_dot(zoom: float) -> float:
-    """Length of one braille dot (vertical) at this zoom, as the BRASIL tab shows it."""
+    """Length of one braille dot (vertical) at this zoom, as the GRANDE SP tab shows it."""
     return LAT_RANGE / zoom / DOT_ROWS * METRES_PER_DEGREE_LAT
 
 

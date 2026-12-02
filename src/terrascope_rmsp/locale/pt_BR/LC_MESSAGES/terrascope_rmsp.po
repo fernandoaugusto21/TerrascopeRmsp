@@ -1,0 +1,323 @@
+# Portuguese (Brazil) translations for terrascope-br.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the terrascope-br
+# project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: terrascope-br 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-02 15:19-0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: pt_BR\n"
+"Language-Team: pt_BR <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: src/terrascope_rmsp/tabs.py:19
+msgid "Data: IBGE, IAG-USP, INMET, CGE, RainViewer, Open-Meteo, OpenStreetMap"
+msgstr "Dados: IBGE, IAG-USP, INMET, CGE, RainViewer, Open-Meteo, OpenStreetMap"
+
+#: src/terrascope_rmsp/tabs.py:27
+msgid "GRANDE SP"
+msgstr "GRANDE SP"
+
+#: src/terrascope_rmsp/tabs.py:29
+msgid "Greater São Paulo: roads, the IAG-USP radar, CGE flooding and city weather, with municipality outlines, INMET warnings and rain and temperature"
+msgstr "Grande São Paulo: viário, radar do IAG-USP, alagamentos e clima do CGE, com contornos dos municípios, avisos do INMET e chuva e temperatura"
+
+#: src/terrascope_rmsp/sources/cge.py:83
+msgid "watch"
+msgstr "observação"
+
+#: src/terrascope_rmsp/sources/cge.py:84
+msgid "attention"
+msgstr "atenção"
+
+#: src/terrascope_rmsp/sources/cge.py:85
+msgid "overflow imminent"
+msgstr "iminência de transbordamento"
+
+#: src/terrascope_rmsp/sources/cge.py:86
+msgid "alert"
+msgstr "alerta"
+
+#: src/terrascope_rmsp/sources/cge.py:275
+#: src/terrascope_rmsp/sources/cge.py:282
+msgid "Centre"
+msgstr "Centro"
+
+#: src/terrascope_rmsp/sources/cge.py:276
+#: src/terrascope_rmsp/sources/cge.py:282
+msgid "North zone"
+msgstr "Zona Norte"
+
+#: src/terrascope_rmsp/sources/cge.py:277
+#: src/terrascope_rmsp/sources/cge.py:282
+msgid "West zone"
+msgstr "Zona Oeste"
+
+#: src/terrascope_rmsp/sources/cge.py:278
+#: src/terrascope_rmsp/sources/cge.py:283
+msgid "South zone"
+msgstr "Zona Sul"
+
+#: src/terrascope_rmsp/sources/cge.py:279
+#: src/terrascope_rmsp/sources/cge.py:283
+msgid "East zone"
+msgstr "Zona Leste"
+
+#: src/terrascope_rmsp/sources/cge.py:333
+msgid "active"
+msgid_plural "active"
+msgstr[0] "ativo"
+msgstr[1] "ativos"
+
+#: src/terrascope_rmsp/sources/cge.py:334
+msgid "none active"
+msgstr "nenhum ativo"
+
+#: src/terrascope_rmsp/sources/cge.py:335
+msgid "today"
+msgstr "hoje"
+
+#: src/terrascope_rmsp/sources/cge.py:340
+msgid "passable"
+msgstr "transitável"
+
+#: src/terrascope_rmsp/sources/cge.py:340
+msgid "impassable"
+msgstr "intransitável"
+
+#: src/terrascope_rmsp/sources/cge.py:342
+msgid "(over)"
+msgstr "(encerrado)"
+
+#: src/terrascope_rmsp/sources/cge.py:461
+msgid "TODAY"
+msgstr "HOJE"
+
+#: src/terrascope_rmsp/sources/cge.py:461
+msgid "TOMORROW"
+msgstr "AMANHÃ"
+
+#: src/terrascope_rmsp/sources/cge.py:466
+msgid "(whole city)"
+msgstr "(toda a cidade)"
+
+#: src/terrascope_rmsp/sources/cge.py:477
+msgid "needs a newer Terrascope"
+msgstr "requer um Terrascope mais novo"
+
+#: src/terrascope_rmsp/sources/cge.py:477
+#: src/terrascope_rmsp/sources/cge.py:500
+#: src/terrascope_rmsp/sources/cge.py:767
+#: src/terrascope_rmsp/sources/cge.py:801
+#: src/terrascope_rmsp/sources/cge.py:811
+msgid "FORECAST"
+msgstr "PREVISÃO"
+
+#: src/terrascope_rmsp/sources/cge.py:484
+msgid "no CGE station in this region"
+msgstr "sem estação do CGE nesta região"
+
+#: src/terrascope_rmsp/sources/cge.py:493
+#, python-format
+msgid "rain %s"
+msgstr "chuva %s"
+
+#: src/terrascope_rmsp/sources/cge.py:495
+#, python-format
+msgid "wind %s"
+msgstr "vento %s"
+
+#: src/terrascope_rmsp/sources/cge.py:498
+msgid "station unavailable"
+msgstr "estação indisponível"
+
+#: src/terrascope_rmsp/sources/cge.py:500
+msgid "forecast unavailable"
+msgstr "previsão indisponível"
+
+#: src/terrascope_rmsp/sources/cge.py:521
+msgid "CGE flood risk, São Paulo city"
+msgstr "alagamentos do CGE, cidade de São Paulo"
+
+#: src/terrascope_rmsp/sources/cge.py:522
+msgid "CGE REGION"
+msgstr "REGIÃO DO CGE"
+
+#: src/terrascope_rmsp/sources/cge.py:740
+msgid "GeoSampa (CC BY-SA 4.0), City of São Paulo"
+msgstr "GeoSampa (CC BY-SA 4.0), Prefeitura de São Paulo"
+
+#: src/terrascope_rmsp/sources/cge.py:749
+msgid "≈ flood, passable"
+msgstr "≈ alagamento, transitável"
+
+#: src/terrascope_rmsp/sources/cge.py:749
+msgid "≈ flood, impassable"
+msgstr "≈ alagamento, intransitável"
+
+#: src/terrascope_rmsp/sources/cge.py:759
+#: src/terrascope_rmsp/sources/cge.py:774
+#: src/terrascope_rmsp/sources/spaguas.py:144
+msgid "N/A"
+msgstr "n/d"
+
+#: src/terrascope_rmsp/sources/cge.py:760
+msgid "REGION"
+msgstr "REGIÃO"
+
+#: src/terrascope_rmsp/sources/cge.py:762
+msgid "ZONE"
+msgstr "ZONA"
+
+#: src/terrascope_rmsp/sources/cge.py:763
+msgid "STATE"
+msgstr "ESTADO"
+
+#: src/terrascope_rmsp/sources/cge.py:766
+#: src/terrascope_rmsp/sources/spaguas.py:148
+msgid "STATION"
+msgstr "ESTAÇÃO"
+
+#: src/terrascope_rmsp/sources/cge.py:766
+#: src/terrascope_rmsp/sources/cge.py:767
+msgid "loading…"
+msgstr "carregando…"
+
+#: src/terrascope_rmsp/sources/cge.py:768
+#: src/terrascope_rmsp/sources/spaguas.py:152
+msgid "UPDATED"
+msgstr "ATUALIZADO"
+
+#: src/terrascope_rmsp/sources/cge.py:769
+msgid "SOURCE"
+msgstr "FONTE"
+
+#: src/terrascope_rmsp/sources/cge.py:774
+#: src/terrascope_rmsp/sources/cge.py:778
+#: src/terrascope_rmsp/sources/cge.py:779
+msgid "FLOODS"
+msgstr "ALAGAMENTOS"
+
+#: src/terrascope_rmsp/sources/cge.py:778
+msgid "none today"
+msgstr "nenhum hoje"
+
+#: src/terrascope_rmsp/sources/cge.py:786
+msgid "more"
+msgstr "mais"
+
+#: src/terrascope_rmsp/sources/cge.py:801
+msgid "offline"
+msgstr "sem conexão"
+
+#: src/terrascope_rmsp/sources/cge.py:810
+#: src/terrascope_rmsp/sources/cge.py:811
+msgid "unavailable"
+msgstr "indisponível"
+
+#: src/terrascope_rmsp/sources/chuva_online.py:253
+msgid "Chuva Online radar, 36 km"
+msgstr "radar Chuva Online, 36 km"
+
+#: src/terrascope_rmsp/sources/chuva_online.py:254
+#: src/terrascope_rmsp/sources/chuva_online.py:393
+#: src/terrascope_rmsp/sources/chuva_online.py:398
+#: src/terrascope_rmsp/sources/chuva_online.py:400
+msgid "RADAR"
+msgstr "RADAR"
+
+#: src/terrascope_rmsp/sources/chuva_online.py:396
+msgid "LIVE"
+msgstr "AO VIVO"
+
+#: src/terrascope_rmsp/sources/roads.py:65
+msgid "motorway"
+msgstr "autopista"
+
+#: src/terrascope_rmsp/sources/roads.py:66
+msgid "trunk road"
+msgstr "via expressa"
+
+#: src/terrascope_rmsp/sources/roads.py:67
+msgid "primary"
+msgstr "via primária"
+
+#: src/terrascope_rmsp/sources/roads.py:68
+msgid "secondary"
+msgstr "via secundária"
+
+#: src/terrascope_rmsp/sources/roads.py:69
+msgid "tertiary"
+msgstr "via terciária"
+
+#: src/terrascope_rmsp/sources/roads.py:70
+msgid "local streets"
+msgstr "ruas locais"
+
+#: src/terrascope_rmsp/sources/roads.py:92
+msgid "Roads (OSM)"
+msgstr "Viário (OSM)"
+
+#: src/terrascope_rmsp/sources/roads.py:93
+msgid "ROAD"
+msgstr "VIA"
+
+#: src/terrascope_rmsp/sources/spaguas.py:67
+msgid "unnamed station"
+msgstr "estação sem nome"
+
+#: src/terrascope_rmsp/sources/spaguas.py:68
+#: src/terrascope_rmsp/sources/spaguas.py:69
+msgid "unknown"
+msgstr "desconhecido"
+
+#: src/terrascope_rmsp/sources/spaguas.py:78
+msgid "SP Águas rain gauges, 1 h"
+msgstr "pluviômetros da SP Águas, 1 h"
+
+#: src/terrascope_rmsp/sources/spaguas.py:79
+msgid "RAIN GAUGE"
+msgstr "PLUVIÔMETRO"
+
+#: src/terrascope_rmsp/sources/spaguas.py:133
+msgid "0 mm"
+msgstr "0 mm"
+
+#: src/terrascope_rmsp/sources/spaguas.py:134
+msgid "0-2"
+msgstr "0-2"
+
+#: src/terrascope_rmsp/sources/spaguas.py:135
+msgid "2-10"
+msgstr "2-10"
+
+#: src/terrascope_rmsp/sources/spaguas.py:136
+msgid "10-25"
+msgstr "10-25"
+
+#: src/terrascope_rmsp/sources/spaguas.py:137
+msgid "25+ mm"
+msgstr "25+ mm"
+
+#: src/terrascope_rmsp/sources/spaguas.py:149
+msgid "OWNER"
+msgstr "DONO"
+
+#: src/terrascope_rmsp/sources/spaguas.py:150
+msgid "CITY"
+msgstr "MUNICÍPIO"
+
+#: src/terrascope_rmsp/sources/spaguas.py:151
+msgid "LAST HOUR"
+msgstr "ÚLTIMA HORA"
+

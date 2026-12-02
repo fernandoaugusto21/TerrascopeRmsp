@@ -1,14 +1,12 @@
 """The package's catalogue: every message translated, and the texts switch with the language."""
 
-import gettext
-from pathlib import Path
 
 import pytest
 
 from terrascope.core import i18n
-from terrascope_br._i18n import DOMAIN, LOCALE_DIR, _
+from terrascope_rmsp._i18n import LOCALE_DIR, _
 
-POT = LOCALE_DIR / "terrascope_br.pot"
+POT = LOCALE_DIR / "terrascope_rmsp.pot"
 
 
 @pytest.fixture
@@ -28,7 +26,7 @@ def _pot_messages():
 def test_every_marked_message_has_a_portuguese_translation():
     from babel.messages.pofile import read_po
 
-    po = LOCALE_DIR / "pt_BR" / "LC_MESSAGES" / "terrascope_br.po"
+    po = LOCALE_DIR / "pt_BR" / "LC_MESSAGES" / "terrascope_rmsp.po"
     with open(po, "rb") as source:
         catalog = read_po(source)
     empty = [message.id for message in catalog if message.id and not message.string]
@@ -36,15 +34,21 @@ def test_every_marked_message_has_a_portuguese_translation():
     assert set(_pot_messages()) == {message.id for message in catalog if message.id}
 
 
+DATA = "Data: IBGE, IAG-USP, INMET, CGE, RainViewer, Open-Meteo, OpenStreetMap"
+
+
 def test_texts_follow_the_active_language(language):
     i18n.activate("pt_BR")
-    assert _("no data yet") == "sem dados ainda"
-    assert _("no update since %s") % "x" == "sem atualização desde x"
+    assert _(DATA).startswith("Dados: IBGE")
     i18n.activate("en")
-    assert _("no data yet") == "no data yet"
+    assert _(DATA) == DATA
 
 
-def test_stale_status_is_english_in_english():
+def test_the_common_texts_come_from_terrascope_br_core(language):
+    """The status texts of every layer live in TerrascopeBrCore's catalogue, not here."""
+    from terrascope_br_core._i18n import _ as core_text
+
+    i18n.activate("pt_BR")
+    assert core_text("no data yet") == "sem dados ainda"
     i18n.activate("en")
-    from terrascope_br.base import SourceLayer  # noqa: F401  (the status text lives here)
-    assert _("no update since %s") % "07/11" == "no update since 07/11"
+    assert core_text("no update since %s") % "07/11" == "no update since 07/11"

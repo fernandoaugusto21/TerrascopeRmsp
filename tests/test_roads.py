@@ -12,10 +12,10 @@ import pytest
 
 from terrascope.core import config
 from terrascope.core.view import View
-from terrascope_br import roads_format as fmt
-from terrascope_br import store
-from terrascope_br.net import SourceError
-from terrascope_br.sources import roads
+from terrascope_rmsp import roads_format as fmt
+from terrascope_rmsp import store
+from terrascope_br_core.net import SourceError
+from terrascope_rmsp.sources import roads
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -257,6 +257,30 @@ def network(monkeypatch, tmp_path):
     return calls, state
 
 
+def test_the_file_is_taken_from_terrascope_br_until_this_repository_publishes_one(monkeypatch):
+    """The road file moved from terrascope-br with the layer: until TerrascopeRmsp has a roads-*
+    release, the newest one of terrascope-br is used."""
+    asked = []
+
+    def fake_get(url, timeout, **kwargs):
+        asked.append(url)
+        if "TerrascopeRmsp" in url:
+            return 200, b"[]", {}                            # no release yet
+        listing = [{"tag_name": "roads-0", "draft": False,
+                    "assets": [{"name": fmt.ASSET_NAME, "browser_download_url": "https://old/roads-0.npz"}]}]
+        return 200, json.dumps(listing).encode("utf-8"), {}
+
+    monkeypatch.setattr(roads, "get", fake_get)
+    assert roads._latest_asset() == "https://old/roads-0.npz"
+    assert asked == [roads.RELEASES_URL, roads.FALLBACK_RELEASES_URL]
+
+
+def test_no_road_file_anywhere_names_both_repositories(monkeypatch):
+    monkeypatch.setattr(roads, "get", lambda url, timeout, **kwargs: (200, b"[]", {}))
+    with pytest.raises(SourceError, match="terrascope-br"):
+        roads._latest_asset()
+
+
 def _switched_on():
     layer = roads.RoadsLayer()
     layer.enabled = True
@@ -278,7 +302,7 @@ def test_first_use_downloads_the_newest_file_and_then_works_offline(cache, netwo
     calls, _state = network
     layer = _switched_on()
     assert layer.refresh_if_due(force=False) is True
-    assert calls == ["https://api.github.com/repos/fernandoaugusto21/terrascope-br/releases?per_page=100",
+    assert calls == ["https://api.github.com/repos/fernandoaugusto21/TerrascopeRmsp/releases?per_page=100",
                      "https://dl/roads-1.npz"]
     assert store.path("viario", "br-viario.npz").exists()
     layer.reload()

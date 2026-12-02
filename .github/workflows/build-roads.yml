@@ -1,10 +1,10 @@
 name: Road file
 
-# The road network of the BRASIL tab (br_viario): packaging/roads/build_roads.py reads the
+# The road network of the GRANDE SP tab (br_viario): packaging/roads/build_roads.py reads the
 # roads of the 39 municipalities of the RMSP (IBGE municipal mesh) from the Geofabrik extract of the South-East of Brazil
 # (© OpenStreetMap contributors, ODbL 1.0) and writes the file that the plugin downloads. It is published as an asset of
 # a release named roads-<UTC time>, which is never the "latest" release (the Scoop
-# manifest of the Windows build uses "latest"). The plugin takes the newest release that
+# manifest of the bundled Windows build, in TerrascopeBr, uses "latest" there). The plugin takes the newest release that
 # has the asset.
 
 on:
@@ -15,7 +15,7 @@ on:
     branches: [main]
     paths:
       - "packaging/roads/**"
-      - "src/terrascope_br/roads_format.py"
+      - "src/terrascope_rmsp/roads_format.py"
       - ".github/workflows/build-roads.yml"
 
 # One build at a time; a running build is not cancelled.
@@ -61,7 +61,7 @@ jobs:
           python -c "
           import sys
           sys.path.insert(0, 'src')
-          from terrascope_br import roads_format
+          from terrascope_rmsp import roads_format
           meta = roads_format.check('out/br-viario-rmsp.npz')
           print('built', meta['built'], 'ways', meta['stats']['ways'])
           "

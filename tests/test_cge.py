@@ -13,8 +13,8 @@ from PIL import Image, ImageDraw
 
 from terrascope.core import config
 from terrascope.core.view import View
-from terrascope_br import store
-from terrascope_br.sources import cge
+from terrascope_rmsp import store
+from terrascope_rmsp.sources import cge
 
 DATA = Path(__file__).parent / "data"
 PAGE = (DATA / "cge_alertas.html").read_text(encoding="utf-8")
@@ -213,7 +213,7 @@ def test_odd_geosampa_answers_are_errors_not_crashes():
 
 
 def test_a_failed_outline_refresh_keeps_the_states_coming(layer, monkeypatch):
-    from terrascope_br.net import SourceError
+    from terrascope_br_core.net import SourceError
 
     _write({})
     old = time.time() - cge.REGIONS_SECONDS - 10
@@ -283,11 +283,11 @@ def test_geosampa_and_its_licence_are_named_while_the_outlines_show(layer):
 
 
 def test_an_older_core_gets_geosampa_in_the_tab_line(monkeypatch):
-    from terrascope_br import tabs
+    from terrascope_rmsp import tabs
 
-    assert "GeoSampa" not in tabs.brasil_tabs()[0]["attribution"]
+    assert "GeoSampa" not in tabs.grande_sp_tabs()[0]["attribution"]
     monkeypatch.setattr(tabs, "_core_names_layer_credits", lambda: False)
-    assert tabs.brasil_tabs()[0]["attribution"].endswith("GeoSampa (CC BY-SA 4.0)")
+    assert tabs.grande_sp_tabs()[0]["attribution"].endswith("GeoSampa (CC BY-SA 4.0)")
 
 
 # ---- region names, flood points, station and forecast ------------------------------
@@ -393,7 +393,7 @@ def test_the_info_box_lists_the_floods_of_the_region(layer, monkeypatch):
 def test_region_details_read_the_station_and_the_city_forecast(monkeypatch):
     from datetime import datetime
 
-    from terrascope_br.sources import weather_providers as wp
+    from terrascope_rmsp.sources import cge_weather as wp
 
     pages = {cge.STATIONS_URL: STATIONS_PAGE, cge.STATION_URL.format(post="503"): STATION_503,
              wp.CGE_FORECAST_URL: FORECAST_PAGE}
@@ -463,7 +463,7 @@ def test_active_points_first_then_the_latest():
 def test_today_and_tomorrow_are_matched_by_date(monkeypatch):
     from datetime import datetime, timedelta
 
-    from terrascope_br.sources import weather_providers as wp
+    from terrascope_rmsp.sources import cge_weather as wp
 
     pages = {cge.STATIONS_URL: STATIONS_PAGE, wp.CGE_FORECAST_URL: FORECAST_PAGE}
     monkeypatch.setattr(wp, "_page", lambda url, keep: pages[url])

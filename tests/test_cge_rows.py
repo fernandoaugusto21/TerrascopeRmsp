@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from terrascope.core import config
-from terrascope_br.sources import cge
+from terrascope_rmsp.sources import cge
 
 NBSP = "\u00a0"   # the no-break space between a number and its unit
 
@@ -131,7 +131,7 @@ def test_a_number_and_its_unit_are_joined_by_a_no_break_space():
 
 
 def test_the_station_row_keeps_each_number_with_its_unit(monkeypatch):
-    from terrascope_br.sources import weather_providers as wp
+    from terrascope_rmsp.sources import cge_weather as wp
 
     reading = {"temperature": 21.9, "windspeed": 3.0}
     monkeypatch.setattr(wp, "_page", lambda url, keep: "")
@@ -146,7 +146,7 @@ def test_the_station_row_keeps_each_number_with_its_unit(monkeypatch):
 
 
 def test_no_forecast_is_read_as_unavailable(monkeypatch):
-    from terrascope_br.sources import weather_providers as wp
+    from terrascope_rmsp.sources import cge_weather as wp
 
     def broken(url, keep):
         raise wp.WeatherFetchError("down")

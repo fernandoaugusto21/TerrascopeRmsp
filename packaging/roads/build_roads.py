@@ -11,7 +11,7 @@ earlier runs) is a FALLBACK for a build without an extract: its public servers d
 connections and answer 502 often, and the OSM policy asks frequent users not to use them
 for bulk data, so it is not used in CI. Overpass queries the box by tiles of
 the Região Metropolitana de São Paulo (roads only: the classes of
-terrascope_br.roads_format.CLASSES). Each tile
+terrascope_rmsp.roads_format.CLASSES). Each tile
 answer is kept under --raw-dir when given, and read from there when it is already
 there, so a run can be repeated without asking the server again. A way that crosses
 two tiles comes back in both; it is kept once, by its id.
@@ -30,7 +30,7 @@ with roads_format.write(); the file is checked again by reading it back.
 Data: © OpenStreetMap contributors, ODbL 1.0. The output is a derived database under the
 same licence: it is published with the attribution in its meta entry and in the release.
 
-Stdlib and numpy only. The module imports terrascope_br.roads_format from the source
+Stdlib and numpy only. The module imports terrascope_rmsp.roads_format from the source
 tree (src/), so it runs without the Terrascope core installed.
 """
 
@@ -52,13 +52,13 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from terrascope_br import roads_format as fmt  # noqa: E402
+from terrascope_rmsp import roads_format as fmt  # noqa: E402
 
 OVERPASS_URLS = (
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
 )
-USER_AGENT = "terrascope-br-roads-builder/1.0 (https://github.com/fernandoaugusto21/terrascope-br)"
+USER_AGENT = "terrascope-rmsp-roads-builder/1.0 (https://github.com/fernandoaugusto21/TerrascopeRmsp)"
 TILE_DEGREES = 0.2
 # The 39 municipalities of the Região Metropolitana de São Paulo (IBGE codes; the seven
 # microregions of the RMSP), checked against the IBGE localities API on 2026-11-22.

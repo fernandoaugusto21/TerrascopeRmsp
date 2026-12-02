@@ -9,10 +9,10 @@ import pytest
 
 from terrascope.core import config
 from terrascope.core.view import View
-from terrascope_br import roads_format as fmt
-from terrascope_br import store
-from terrascope_br.sources import chuva_online as radar
-from terrascope_br.sources import inpe, roads
+from terrascope_rmsp import roads_format as fmt
+from terrascope_rmsp import store
+from terrascope_rmsp.sources import chuva_online as radar
+from terrascope_rmsp.sources import roads
 
 DATA = Path(__file__).parent / "data"
 SAO_PAULO_VIEW = View(-46.7, -23.56, 16.0, 182, 50)
@@ -25,31 +25,6 @@ def folders(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "CACHE_DIR", tmp_path / "cache")
     monkeypatch.setattr(config, "USER_CONFIG_DIR", tmp_path / "config")
     return tmp_path
-
-
-def _fires(lat, lon):
-    layer = inpe.FireLayer()
-    layer.items = [{"lat": lat, "lon": lon, "satellite": "NOAA-21", "epoch": time.time() - 60}]
-    layer.data_time = time.time()
-    return layer
-
-
-def test_a_point_layer_is_listed_only_while_a_point_is_in_view(folders):
-    layer = _fires(-23.55, -46.63)                       # São Paulo
-    layer.render(SAO_PAULO_VIEW)
-    assert layer.legend_visible() is True
-    layer.render(FAR_VIEW)
-    assert layer.legend_visible() is False
-
-
-def test_a_layer_with_no_data_or_a_failed_fetch_keeps_its_message(folders):
-    layer = inpe.FireLayer()                             # no data yet: the legend says so
-    layer.render(SAO_PAULO_VIEW)
-    assert layer.legend_visible() is True
-    layer = _fires(-23.55, -46.63)
-    layer.error = "HTTP 503"
-    layer.render(FAR_VIEW)
-    assert layer.legend_visible() is True
 
 
 def test_a_switched_off_layer_keeps_its_line_to_switch_it_back(folders):
@@ -79,7 +54,7 @@ def test_the_roads_keep_their_switch_and_show_their_classes_only_while_a_road_is
 def _road_file(tmp_path):
     import numpy as np
 
-    from terrascope_br.roads_format import Polylines, write
+    from terrascope_rmsp.roads_format import Polylines, write
     line = np.asarray([(-46.70, -23.55), (-46.55, -23.55)])
     polylines = {}
     for name, _tags, _zoom in fmt.CLASSES:

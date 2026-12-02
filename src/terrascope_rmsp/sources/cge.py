@@ -18,7 +18,7 @@ not read).
 
 The region outlines are the subprefeituras of GeoSampa (city hall's map portal,
 WFS layer geoportal:subprefeitura), downloaded once and kept 30 days, with the
-points thinned out to about 110 m (a braille dot is 260 m at the BRASIL tab's
+points thinned out to about 110 m (a braille dot is 260 m at the GRANDE SP tab's
 closest zoom).
 
 Drawn like the INMET warnings (same colours over the same tint rule): every
@@ -58,12 +58,12 @@ from terrascope.core import config
 from terrascope.core.layer import CLICK_RADIUS, LayerRender, Marker, SidebarLine
 from terrascope.core.view import View
 
-from terrascope_br import store
-from terrascope_br._i18n import N_, _, ngettext
-from terrascope_br.base import SourceLayer, key
-from terrascope_br.geo import Ring, draw_outlines, view_key
-from terrascope_br.net import SourceError, get
-from terrascope_br.sources import inmet
+from terrascope_rmsp import store
+from terrascope_rmsp._i18n import N_, _, ngettext
+from terrascope_br_core.base import SourceLayer, key
+from terrascope_br_core.geo import Ring, draw_outlines, view_key
+from terrascope_br_core.net import SourceError, get
+from terrascope_br_core.sources import inmet
 
 PAGE_URL = "https://www.cgesp.org/v3/mapas.jsp?arq=alertas"
 IMAGE_URL = "https://www.cgesp.org/cgesp/mapa_sp_geoserver.png"
@@ -424,7 +424,7 @@ def _label_point(rings: list) -> tuple[float, float]:
     """A point inside the region for its name and marks (the centre of the biggest
     ring may fall outside a bent region)."""
     try:
-        from terrascope_br.sources.municipalities import interior_point
+        from terrascope_br_core.sources.municipalities import interior_point
         return interior_point([ring.points for ring in rings])
     except ImportError:   # a core without weather providers: the centre of the biggest ring
         biggest = max(rings, key=lambda ring: (ring.max_lon - ring.min_lon) * (ring.max_lat - ring.min_lat))
@@ -472,7 +472,7 @@ def region_details(code: str, now: datetime | None = None) -> tuple[str, list[tu
     the station's last reset, wind), and the CGE forecast of today and tomorrow, which is the same for
     every region (see forecast_rows). A part that cannot be read says why in a few words."""
     try:
-        from terrascope_br.sources import weather_providers as wp
+        from terrascope_rmsp.sources import cge_weather as wp
     except ImportError:
         return _("needs a newer Terrascope"), [(_("FORECAST"), _("needs a newer Terrascope"))]
     now = now or datetime.now(wp.SAO_PAULO_TIME)

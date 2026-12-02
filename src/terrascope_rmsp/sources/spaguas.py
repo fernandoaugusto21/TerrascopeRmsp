@@ -5,7 +5,7 @@ name comes from the IBGE code in the reading (see ibge.py).
 INACTIVE: the layer is not registered (no `terrascope.layers` entry point) and
 fetches nothing while ENABLED is False; the code is kept for later use. To bring it
 back: set ENABLED = True, restore the entry point in pyproject.toml, add the layer
-to the BRASIL tab and its name to the tab's data line and to __main__.EXPECTED_LAYERS."""
+to the GRANDE SP tab and its name to the tab's data line and to __main__.EXPECTED_LAYERS."""
 
 from __future__ import annotations
 
@@ -15,11 +15,11 @@ from datetime import datetime, timezone
 
 from terrascope.core.layer import LayerRender, Marker
 
-from terrascope_br import store
-from terrascope_br._i18n import _
-from terrascope_br.base import SourceLayer, key
-from terrascope_br.sources.ibge import ensure_municipality_names, municipality_names
-from terrascope_br.net import SourceError, get
+from terrascope_rmsp import store
+from terrascope_rmsp._i18n import _
+from terrascope_br_core.base import SourceLayer, key
+from terrascope_br_core.sources.ibge import ensure_municipality_names, municipality_names
+from terrascope_br_core.net import SourceError, get
 
 ENABLED = False  # hard-coded: no request to SP Águas until the source is wanted again
 MEASUREMENTS_URL = "https://apps.spaguas.sp.gov.br/sibh/api/v2/measurements/now?station_type_id=2&hours=1"

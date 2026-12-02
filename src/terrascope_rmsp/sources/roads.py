@@ -27,20 +27,24 @@ import numpy as np
 from terrascope.core.layer import LayerRender, Marker, SidebarLine
 from terrascope.core.view import BRAILLE_BIT_WEIGHTS, View
 
-from terrascope_br import roads_format, store
-from terrascope_br._i18n import N_, _
-from terrascope_br.base import SourceLayer, key
-from terrascope_br.geo import view_key
-from terrascope_br.net import SourceError, get
-from terrascope_br.roads_format import RoadFile
+from terrascope_rmsp import roads_format, store
+from terrascope_rmsp._i18n import N_, _
+from terrascope_br_core.base import SourceLayer, key
+from terrascope_br_core.geo import view_key
+from terrascope_br_core.net import SourceError, get
+from terrascope_rmsp.roads_format import RoadFile
 
 # The core draws several line colours per layer from the version that added LayerRender.line_layers.
 _LINE_LAYERS = "line_layers" in getattr(LayerRender, "__dataclass_fields__", {})
 
-REPO = "fernandoaugusto21/terrascope-br"
-# The Windows build keeps ten releases of its own and publishes more often than the weekly
-# road file, so ten per page could leave the newest roads-* release off the first page.
+REPO = "fernandoaugusto21/TerrascopeRmsp"
+# The road file was published by terrascope-br (renamed TerrascopeBr; GitHub redirects the old
+# name) before this package took the roads: it is looked for there until TerrascopeRmsp has one.
+FALLBACK_REPO = "fernandoaugusto21/terrascope-br"
+# A repository may keep more releases than the weekly road file, so ten per page could leave
+# the newest roads-* release off the first page.
 RELEASES_URL = f"https://api.github.com/repos/{REPO}/releases?per_page=100"
+FALLBACK_RELEASES_URL = f"https://api.github.com/repos/{FALLBACK_REPO}/releases?per_page=100"
 DOWNLOAD_TIMEOUT = 120.0
 CHECK_SECONDS = 7 * 24 * 3600        # a newer road file is looked for after a week
 STALE_SECONDS = 45 * 24 * 3600       # the legend says "no update since" past this age of the data
@@ -265,13 +269,25 @@ class RoadsLayer(SourceLayer):
         return lines[:1] + rows
 
 
-def _latest_asset() -> str:
-    """Download address of the newest road file, from the releases of this repository."""
-    _status, body, _headers = get(RELEASES_URL, DOWNLOAD_TIMEOUT, min_gap=1.0)
+def _releases(url: str) -> list:
+    _status, body, _headers = get(url, DOWNLOAD_TIMEOUT, min_gap=1.0)
     try:
         releases = json.loads(body.decode("utf-8"))
     except (UnicodeDecodeError, ValueError) as error:
         raise SourceError(f"release list unreadable: {error}") from error
     if not isinstance(releases, list):
         raise SourceError("release list unreadable")
-    return find_asset_url(releases)
+    return releases
+
+
+def _latest_asset() -> str:
+    """Download address of the newest road file: from the releases of this repository, or
+    from those of terrascope-br while this one has none."""
+    try:
+        return find_asset_url(_releases(RELEASES_URL))
+    except SourceError as error:
+        first = error
+    try:
+        return find_asset_url(_releases(FALLBACK_RELEASES_URL))
+    except SourceError as error:
+        raise SourceError(f"{first}; {FALLBACK_REPO}: {error}") from error

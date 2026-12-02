@@ -13,7 +13,7 @@ the view changes (the layer keeps them until the next change). Reports:
 The drawing of the markers by the core (one addstr per cell) is not in these numbers: it
 needs a terminal, and is measured with the ConPTY harness instead.
 
-Needs psutil for the memory figures (pip install psutil). Usage (from the checkout, with terrascope-br installed in editable mode):
+Needs psutil for the memory figures (pip install psutil). Usage (from the checkout, with terrascope-rmsp installed in editable mode):
 
     python scripts/bench_viario.py --file path/to/br-viario-rmsp.npz
     python scripts/bench_viario.py --file out.npz --zoom 16 64 256 512 1024 --views 7 --json out.json
@@ -33,8 +33,8 @@ from pathlib import Path
 from terrascope.core import config
 from terrascope.core.view import View
 
-from terrascope_br import roads_format, store
-from terrascope_br.sources import roads
+from terrascope_rmsp import roads_format, store
+from terrascope_rmsp.sources import roads
 
 SAO_PAULO = (-46.63, -23.55)   # longitude, latitude of the city centre
 COLS, ROWS = 108, 58           # the BRASIL tab's map area at 1 cell = 2 x 4 dots (see performance-municipios.md)
