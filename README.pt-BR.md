@@ -1,0 +1,146 @@
+# TerrascopeRmsp
+
+Camadas da Grande São Paulo (Região Metropolitana de São Paulo, RMSP) e uma aba **GRANDE SP** para o
+[Terrascope](https://github.com/fernandoaugusto21/Terrascope). [English](README.md).
+
+É um de três pacotes:
+
+- [TerrascopeBrCore](https://github.com/fernandoaugusto21/TerrascopeBrCore): o código comum e as camadas comuns
+  (contornos do IBGE, avisos do INMET, chuva e temperatura recortadas no Brasil, clima das cidades pelo INMET);
+- [TerrascopeBr](https://github.com/fernandoaugusto21/terrascope-br): a aba BRASIL, com as camadas nacionais;
+- TerrascopeRmsp (este): o que é exclusivo da RMSP ou do estado de São Paulo.
+
+## Instalação
+
+Os pontos de extensão que ele usa estão na branch `main` do fork do Terrascope, e o TerrascopeBrCore não está no
+PyPI. Instale o core, depois o TerrascopeBrCore, depois este pacote:
+
+```sh
+pip install "terrascope @ git+https://github.com/fernandoaugusto21/Terrascope@main"
+pip install "terrascope-br-core @ git+https://github.com/fernandoaugusto21/TerrascopeBrCore@main"
+pip install "terrascope-rmsp @ git+https://github.com/fernandoaugusto21/TerrascopeRmsp@main"
+python -m terrascope_rmsp      # confere se a aba, as camadas e o provedor de clima estão registrados
+terrascope -t grande_sp
+```
+
+Os builds independentes para Windows e Linux do TerrascopeBr juntam o core e os três pacotes (veja o README dele).
+
+## A aba GRANDE SP
+
+A aba abre nos 39 municípios da RMSP e aproxima até o zoom 4096 (cerca de 17 m por ponto braille), por causa do
+viário. Ela lista as camadas deste pacote e as comuns do TerrascopeBrCore (`br_ufs`, `br_municipios`,
+`br_inmet_alerts`, `br_global_rain`, `br_global_temp`). Os rótulos de temperatura substituem os nomes de cidades do
+mapa base, como na aba CLIMA.
+
+## Camadas
+
+| Camada (`--disable-layer`) | Tecla | Fonte | Atualização | Observações |
+|---|---|---|---|---|
+| `br_radar` | T, ou o `ligado \| desligado` da legenda | IAG-USP Chuva Online, radar de 36 km | 10 min | oculta quando o quadro mais recente tem mais de 30 min; desligado, não busca nada e não tem deslizador (a escolha fica guardada entre as execuções) |
+| `br_inundation_cge` | (chave na legenda) | CGE, estado de risco de alagamento de cada uma das 32 subprefeituras da cidade de São Paulo; contornos do GeoSampa | 5 min (contornos: 30 dias) | a partir do zoom 16; observação / atenção / iminência de transbordamento / alerta, lidos das cores do mapa de alertas do CGE (veja abaixo); estados ocultos quando têm mais de 1 h |
+| `br_viario` | (chave na legenda) | vias do OpenStreetMap dos 39 municípios da Região Metropolitana de São Paulo (ODbL), um arquivo gerado toda semana e publicado como asset de uma release | no máximo uma vez por semana; guardado para uso offline | desligada ao abrir a aba; a partir do zoom 16 autopistas e vias expressas, 64 vias primárias e secundárias, 256 terciárias, 512 ruas locais; uma cor por classe (veja abaixo) |
+
+Os nomes das camadas mantêm o prefixo `br_` que tinham no terrascope-br: a ordem de desenho (por nome, entre os
+pacotes instalados) e as escolhas de ligado/desligado guardadas entre as execuções dependem deles.
+
+A camada de pluviômetros da SP Águas (`br_gauges`, estado de São Paulo) está inativa desde 22/11/2026: ela não é
+registrada e não faz nenhuma requisição. O código continua em `sources/spaguas.py` para uso futuro (`ENABLED`).
+
+### Histórico do radar
+
+Cada quadro é desenhado como o core desenha o seu radar do clima: a cor de cada pixel é uma faixa da própria barra de
+cores do quadro (faixas de 1 dBZ, de 10 a 60), e cada célula do terminal tem duas leituras, a metade de cima e a de
+baixo, cada uma a faixa média de 3 x 3 pontos do quadro (desenhada onde ao menos metade deles tem chuva), na cor dessa
+faixa. Uma célula com metades diferentes é um meio bloco (▀ / ▄); uma com metades iguais é uma cor de fundo, e os
+contornos e nomes ficam por cima.
+
+O site do Chuva Online serve só os seus últimos dez quadros, em dez arquivos que são regravados à medida que chegam
+quadros novos (sem arquivo histórico). A camada guarda todos os quadros que vê na última hora, e o seu deslizador os
+percorre, como o deslizador de radar do core (`[` e `]`, ou o mouse na linha do deslizador; o quadro mais recente é a
+posição `LIVE`, `AO VIVO` em pt-BR). A animação usa as configurações de animação do radar do core: `--radar-animate` a
+liga, e `frame_seconds` / `frame_hold_last_seconds` em `layers.weather.radar` no arquivo de configuração definem o
+tempo. Com um core cujo deslizador tem botão de reprodução, o ▶ depois da legenda do deslizador (ou a tecla Espaço) toca
+a animação a partir do quadro mais antigo, e o ■ a pausa no quadro mostrado.
+O histórico começa com os dez quadros da primeira busca (cerca de 30 minutos) e cresce a cada busca.
+
+A linha do radar na legenda tem a chave `ligado | desligado` (a tecla T faz o mesmo). Desligado, o radar não desenha
+nada, não busca nada e não tem deslizador. A escolha fica guardada entre as execuções em `br/radar.json` na pasta de
+configuração do Terrascope (`terrascope --show-paths` mostra a pasta); arquivo ausente ou ilegível significa ligado.
+
+### Viário (OpenStreetMap)
+
+A camada `br_viario` desenha as vias da Região Metropolitana de São Paulo, do OpenStreetMap (© OpenStreetMap
+contributors, ODbL 1.0). Cada faixa de zoom tem a sua simplificação, meio ponto no zoom mais fino da faixa (cerca de
+33 m de 512 a 1024, 17 m de 1024 a 2048, 8 m de 2048 a 4096); um arquivo gerado antes das faixas mais finas continua
+sendo desenhado, na faixa mais fina que ele tem nos zooms maiores. Ela fica desligada quando a aba abre: o seu interruptor está na primeira linha da legenda. Só as
+vias da vista são desenhadas, uma cor por classe. Com um core que tem `LayerRender.line_layers`, as vias ficam abaixo dos
+contornos do IBGE (um core mais antigo as desenha por cima, como marcadores).
+
+O plugin não lê o OpenStreetMap diretamente. O `packaging/roads/build_roads.py` lê as vias de um extrato da Geofabrik
+(`--source pbf`; a Overpass API é uma reserva lenta), mantém as que têm um nó dentro de um dos 39 municípios da RMSP
+(`--area rmsp`, pela malha municipal do IBGE; `--area box` mantém um retângulo) e grava `br-viario-rmsp.npz` (formato em
+`src/terrascope_rmsp/roads_format.py`). O `.github/workflows/build-roads.yml` o gera
+toda semana e o publica numa release chamada `roads-<hora>`, marcada como não sendo a mais recente. A camada baixa o
+arquivo da release mais nova deste repositório que o tem (do terrascope-br, enquanto este não
+publicar uma), na primeira vez em que é ligada, e procura um mais novo uma vez por semana.
+Offline, usa o arquivo do cache.
+
+Para gerá-lo à mão (com numpy e osmium instalados): `python packaging/roads/build_roads.py --source pbf --pbf
+sudeste-latest.osm.pbf --out out/br-viario-rmsp.npz`. Medidas do arquivo e do custo da camada:
+[`docs/performance-viario.md`](docs/performance-viario.md).
+
+### Risco de alagamento do CGE por região
+
+O CGE publica o estado de cada subprefeitura da cidade de São Paulo só como imagem: a página `mapas.jsp?arq=alertas`
+mostra a imagem `/cgesp/mapa_sp_geoserver.png` (refeita a cada poucos minutos) e um mapa de imagem HTML com um círculo
+por região, na sua posição na imagem, com o seu nome. A camada lê as cores dentro de cada círculo: cinza é
+observação, amarelo atenção, laranja iminência de transbordamento, vermelho alerta (a legenda dessa imagem). Os nomes
+do mapa de imagem são associados às siglas do GeoSampa por uma tabela fixa; uma região que a tabela não conhece fica
+de fora. O horário dos dados é o `Last-Modified` da imagem. Uma mudança no visual dessa página ou imagem aparece como
+"update failed" ("falha na atualização" em pt-BR) na legenda, nunca como um estado errado. Os contornos são a camada
+`geoportal:subprefeitura` do GeoSampa (WFS), simplificados para cerca de 110 m e mantidos por 30 dias.
+
+Por região, a camada também mostra:
+
+- **O nome** de cada subprefeitura (com a grafia do próprio CGE), a partir do zoom 128; um nome que cobriria outro
+  fica de fora. Clicar em um nome abre a região na caixa de informações.
+- **Os pontos de alagamento do dia** (`alagamentos.jsp`, lido a cada 5 minutos junto com os estados): o CGE os lista
+  por região, sem posição, então uma região com pontos ativos ganha `≈<número>` depois do nome (só a marca, abaixo do
+  zoom 128), em vermelho quando um deles está intransitável e em amarelo quando estão transitáveis. A caixa de
+  informações lista os pontos do dia, os ativos primeiro (horário, rua, transitável ou não), no máximo três, e depois `+K mais`. Pontos de alagamento com
+  mais de 1 h não são mostrados. Se só a lista de alagamentos falhar, os estados continuam sendo atualizados.
+- **Na caixa de informações de uma região:** a sua zona; a leitura da estação do CGE daquela região (temperatura,
+  chuva desde a zeragem diária da estação, vento), quando ela tem uma (27 das 32 regiões; o
+  `estacoes-meteorologicas.jsp` associa os nomes das estações às regiões por uma tabela fixa); e a previsão do CGE
+  para hoje e amanhã. **O CGE publica uma previsão para a cidade inteira, não uma por região**, e a caixa avisa isso.
+  A estação e a previsão são buscadas quando a região é selecionada e mantidas por 10 e 30 minutos.
+
+## Clima da capital
+
+Este pacote registra um provedor de clima (`terrascope.weather_providers`, nome `rmsp`) para o município de São Paulo:
+o CGE (o centro de meteorologia da prefeitura), com as condições atuais da estação da Sé e a previsão estendida (hoje
+e mais dois dias, com madrugada, manhã, tarde e noite). Ele tem prioridade maior que o provedor do INMET do
+TerrascopeBrCore, que cobre o resto do Brasil e responde pela capital quando o CGE falha. Sem este pacote, a capital
+recebe o INMET como qualquer município.
+
+## Cache e configurações
+
+As camadas guardam os seus arquivos em `<pasta-de-cache>/rmsp` (`terrascope --show-paths` mostra a pasta). As escolhas
+de ligado/desligado ficam na pasta `br` da configuração, compartilhada com os outros pacotes brasileiros.
+
+## Testes
+
+```sh
+pip install -e ".[dev]"
+python -m pytest -q
+```
+
+## Fontes e termos
+
+Cada fonte mantém os seus próprios termos; os termos de reuso do CGE, GeoSampa, IAG-USP e OpenStreetMap estão listados
+no `docs/data-terms.md` do TerrascopeBrCore. Os créditos aparecem na linha de atribuição da aba, e o GeoSampa
+(CC BY-SA 4.0) na sua própria linha do mapa enquanto as regiões do CGE são desenhadas.
+
+## Licença
+
+MIT. Cada fonte de dados mantém os seus próprios termos.

@@ -1,0 +1,145 @@
+# TerrascopeRmsp
+
+Greater São Paulo (Região Metropolitana de São Paulo, RMSP) layers and a **GRANDE SP** tab for
+[Terrascope](https://github.com/fernandoaugusto21/Terrascope). [Português](README.pt-BR.md).
+
+It is one of three packages:
+
+- [TerrascopeBrCore](https://github.com/fernandoaugusto21/TerrascopeBrCore): the shared code and the common layers
+  (IBGE outlines, INMET warnings, rain and temperature cropped to Brazil, city weather from INMET);
+- [TerrascopeBr](https://github.com/fernandoaugusto21/terrascope-br): the BRASIL tab, with the national layers;
+- TerrascopeRmsp (this one): what is exclusive to the RMSP or to the state of São Paulo.
+
+## Install
+
+The plugin hooks it uses are in the `main` branch of the Terrascope fork, and TerrascopeBrCore is not on PyPI. Install
+the core, then TerrascopeBrCore, then this package:
+
+```sh
+pip install "terrascope @ git+https://github.com/fernandoaugusto21/Terrascope@main"
+pip install "terrascope-br-core @ git+https://github.com/fernandoaugusto21/TerrascopeBrCore@main"
+pip install "terrascope-rmsp @ git+https://github.com/fernandoaugusto21/TerrascopeRmsp@main"
+python -m terrascope_rmsp      # checks that the tab, the layers and the weather provider are registered
+terrascope -t grande_sp
+```
+
+The standalone Windows and Linux builds of TerrascopeBr bundle the core and the three packages (see its README).
+
+## The GRANDE SP tab
+
+The tab opens on the 39 municipalities of the RMSP and zooms in to 4096 (about 17 m per braille dot), for the road
+network. It lists this package's layers and TerrascopeBrCore's common ones (`br_ufs`, `br_municipios`,
+`br_inmet_alerts`, `br_global_rain`, `br_global_temp`). The temperature labels take the place of the basemap's city
+names, as on the WEATHER tab.
+
+## Layers
+
+| Layer (`--disable-layer`) | Key | Source | Refresh | Notes |
+|---|---|---|---|---|
+| `br_radar` | T, or the legend's `on \| off` | IAG-USP Chuva Online, 36 km radar | 10 min | hidden when the newest frame is over 30 min old; off, it fetches nothing and has no slider (the choice is kept between runs) |
+| `br_inundation_cge` | (legend switch) | CGE, flood-risk state of each of the 32 subprefeituras of the city of São Paulo; outlines from GeoSampa | 5 min (outlines: 30 days) | from zoom 16 on; watch / attention / overflow imminent / alert, read from the colours of the CGE alert map (see below); states hidden when over 1 h old |
+| `br_viario` | (legend switch) | OpenStreetMap roads of the 39 municipalities of the Região Metropolitana de São Paulo (ODbL), a file built weekly and published as a release asset | once a week at most; kept for offline use | off when the tab opens; from zoom 16 motorways and trunk roads, 64 primary and secondary, 256 tertiary, 512 local streets; one colour per class (see below) |
+
+The layer names keep the `br_` prefix they had in terrascope-br: the draw order (sorted by name across the installed
+packages) and the on/off choices kept between runs depend on them.
+
+The SP Águas rain gauge layer (`br_gauges`, state of São Paulo) is inactive since 2026-11-22: it is not registered
+and makes no request. Its code stays in `sources/spaguas.py` for later use (`ENABLED`).
+
+### Radar history
+
+Each frame is drawn as the core draws its weather radar: every pixel's colour is a band of the frame's own colour bar
+(1 dBZ bands from 10 to 60), and each terminal cell has two readings, top and bottom half, each the mean band of 3 x 3
+points of the frame (drawn where at least half of them have rain), in the colour of that band. A cell whose halves
+differ is a half block (▀ / ▄); a cell whose halves agree is a background colour, so outlines and names stay on top.
+
+The Chuva Online site serves only its last ten frames, as ten files that are rewritten as new frames come (no archive).
+The layer keeps every frame it sees in the last hour and its slider steps through them, as the core's radar slider
+does (`[` and `]`, or the mouse on the slider row; the newest frame is the `LIVE` position). The loop uses the core's
+radar animation settings: `--radar-animate` turns it on, and `frame_seconds` / `frame_hold_last_seconds` under
+`layers.weather.radar` in the config file set the timing. With a core whose slider has a play button, the ▶ after the
+slider's caption (or the space key) plays the loop from the oldest frame and ■ pauses it on the frame shown.
+The history starts with the ten frames of the first fetch (about 30 minutes) and grows with each fetch.
+
+The legend line has an `on | off` switch (key T does the same). Off, the radar draws nothing, fetches nothing
+and has no slider. The choice is kept between runs in `br/radar.json` in the Terrascope config folder (`terrascope
+--show-paths` shows it); a missing or unreadable file means on.
+
+### Road network (OpenStreetMap)
+
+The `br_viario` layer draws the roads of the Região Metropolitana de São Paulo, from OpenStreetMap (© OpenStreetMap
+contributors, ODbL 1.0). Each zoom range has its own simplification, a half dot at the range's finest zoom (about 33 m
+from 512 to 1024, 17 m from 1024 to 2048, 8 m from 2048 to 4096); a file built before the finer ranges is still drawn,
+from its finest range at the finer zooms. It is off when the tab opens: its own switch is on the legend's first line. Only the roads in
+view are drawn, one colour per class. With a core that has `LayerRender.line_layers`, the roads are drawn under the
+IBGE outlines (an older core draws them above, as markers).
+
+The plugin does not read OpenStreetMap itself. `packaging/roads/build_roads.py` reads the roads of a Geofabrik extract
+(`--source pbf`; the Overpass API is a slow fallback), keeps those with a node inside one of the 39 municipalities of the
+RMSP (`--area rmsp`, from the IBGE municipal mesh; `--area box` keeps a box instead) and writes `br-viario-rmsp.npz`
+(format in
+`src/terrascope_rmsp/roads_format.py`). `.github/workflows/build-roads.yml`
+builds it weekly and publishes it as a release named `roads-<time>`, marked as not the latest release. The layer
+downloads the file from the newest release of this repository that has it (of terrascope-br until
+this one publishes one), the first time it is switched on, and checks for a newer one
+once a week. Offline, the cached file is used.
+
+To build it by hand (with numpy and osmium installed): `python packaging/roads/build_roads.py --source pbf --pbf
+sudeste-latest.osm.pbf --out out/br-viario-rmsp.npz`.
+Measurements of the file and of the layer's cost: [`docs/performance-viario.md`](docs/performance-viario.md).
+
+### CGE flood risk by region
+
+The CGE publishes the state of each subprefeitura of the city of São Paulo only as a picture: the page
+`mapas.jsp?arq=alertas` shows the image `/cgesp/mapa_sp_geoserver.png` (made again every few minutes) and an HTML
+image map with one circle per region, at its place on the image, with its name. The layer reads the colours inside
+each circle: grey is watch, yellow attention, orange overflow imminent, red alert (the legend of that image). The
+names of the image map are matched to the GeoSampa acronyms by a fixed table; a region the table does not know is left
+out. The time of the data is the image's `Last-Modified`. A new look of that page or image shows up as "update
+failed" in the legend, never as a wrong state. The outlines are GeoSampa's `geoportal:subprefeitura` (WFS), thinned
+to about 110 m and kept 30 days.
+
+By region, the layer also shows:
+
+- **The name** of each subprefeitura (the CGE's own spelling), from zoom 128 on; a name that would cover another is
+  left out. Clicking a name opens the region in the info box.
+- **Flood points of the day** (`alagamentos.jsp`, read every 5 minutes with the states): the CGE lists them by region,
+  with no position, so a region with active points gets `≈<number>` after its name (a mark alone below zoom 128), red
+  when one of them is impassable, yellow when they are passable. The info box lists the points of the day, active first
+  (time, street, passable or not), three at most, then `+K more`. Flood points over 1 h old are not shown. If only the flood list fails, the states
+  keep updating.
+- **In the info box of a region:** its zone; the reading of the CGE station of that region (temperature, rain since
+  the station's daily reset, wind), when it has one (27 of the 32 regions; `estacoes-meteorologicas.jsp` maps station
+  names to regions by a fixed table); and the CGE forecast for today and tomorrow. **The CGE publishes one forecast for
+  the whole city, not one per region**, and the box says so. Station and forecast are fetched when the region is
+  selected and kept 10 and 30 minutes.
+
+## City weather of the capital
+
+This package registers a weather provider (`terrascope.weather_providers`, name `rmsp`) for the municipality of São
+Paulo: the CGE (the city hall's weather centre), with the current conditions of its station at the Sé and its
+extended forecast (today and two days, with night, morning, afternoon and evening). It has a higher priority than
+TerrascopeBrCore's INMET provider, which covers the rest of Brazil and answers for the capital when the CGE fails.
+Without this package, the capital gets INMET like every municipality.
+
+## Cache and settings
+
+The layers keep their files under `<cache-dir>/rmsp` (`terrascope --show-paths` shows the cache folder). The on/off
+choices stay under the config folder's `br`, shared with the other Brazilian packages.
+
+## Tests
+
+```sh
+pip install -e ".[dev]"
+python -m pytest -q
+```
+
+## Sources and terms
+
+Each source keeps its own terms; the reuse terms of the CGE, GeoSampa, IAG-USP and OpenStreetMap are listed in
+TerrascopeBrCore's `docs/data-terms.md`. The credits are shown in the tab's attribution line, and GeoSampa
+(CC BY-SA 4.0) on its own map line while the CGE regions are drawn.
+
+## License
+
+MIT. Each data source keeps its own terms.
