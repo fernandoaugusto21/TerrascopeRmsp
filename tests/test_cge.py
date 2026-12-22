@@ -119,6 +119,18 @@ def test_regions_in_a_state_are_coloured_and_marked_the_rest_only_outlined(layer
     assert rows["STATE"] == "alert" and rows["SOURCE"] == "CGE"
 
 
+def test_a_region_over_the_whole_view_keeps_its_state_colour(layer):
+    # The INMET layer names a warning over the whole view instead of drawing it; a
+    # CGE region keeps its fill, since its colour is its state.
+    _write({"SE": "alerta"})
+    layer.reload()
+    region = layer.items[0]
+    view = View(region["lon"], region["lat"], 16384, 12, 4)
+    cells = layer.build(view).bg_cells
+    assert len(cells) == 12 * 4, "the view must lie inside the region for this test"
+    assert set(cells.values()) == {cge.inmet.tint(cge.STATES["alerta"][0], config.CFG["map"]["land_color"])}
+
+
 def test_a_quiet_day_has_outlines_and_no_colour(layer):
     _write({})
     layer.reload()
