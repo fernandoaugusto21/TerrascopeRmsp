@@ -518,6 +518,9 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
     # this layer is switched on its legend line only.
     toggle_key = ""
     switch_action = "br_inundation_cge.toggle"
+    # The colour of a region is its state: a region over the whole view keeps its
+    # fill (the INMET layer names such a warning in the legend instead of drawing it).
+    skip_covering_fill = False
     source_name = _("CGE flood risk, São Paulo city")
     info_title = _("CGE REGION")
     credit = "CGE"   # in the tab's credits; GeoSampa is named by credits() while the outlines show
