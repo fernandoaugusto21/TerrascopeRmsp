@@ -9,7 +9,7 @@ import pytest
 
 from terrascope.core import config
 from terrascope.layers.weather.providers import OpenMeteoProvider, WeatherReading, fetch_reading
-from terrascope_rmsp import store
+from terrascope_br_core import store as core_store
 from terrascope_br_core.net import SourceError
 from terrascope_br_core.sources import ibge
 from terrascope_br_core.sources import weather_providers as wp
@@ -81,10 +81,15 @@ def cache(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "USER_CONFIG_DIR", tmp_path / "config", raising=False)
     # The station readings of the fixtures are from 21/11/2026 19:00 UTC.
     monkeypatch.setattr(wp, "_now", lambda: datetime(2026, 11, 21, 19, 40, tzinfo=timezone.utc))
+    # The outlines below are the only ones: a test that reaches for the real IBGE fails here.
+    def no_download(url, file, *args, **kwargs):
+        raise AssertionError(f"tried to download {url}")
+    monkeypatch.setattr(ibge, "_download", no_download)
     # SP state; inside it the capital (a box round the centre) and Guarulhos to the north-east.
-    store.write_bytes(store.path("ibge", "ufs.geojson"), json.dumps(
+    # TerrascopeBrCore keeps the IBGE files, under its own cache folder.
+    core_store.write_bytes(core_store.path("ibge", "ufs.geojson"), json.dumps(
         {"features": [_square("35", -53.0, -25.5, -44.0, -19.5)]}).encode())
-    store.write_bytes(store.path("ibge", "mun-35-minima.geojson"), json.dumps({"features": [
+    core_store.write_bytes(core_store.path("ibge", "mun-35-minima.geojson"), json.dumps({"features": [
         _square(wp.SAO_PAULO, -46.83, -24.0, -46.36, -23.48),
         _square("3518800", -46.6, -23.48, -46.3, -23.3),
     ]}).encode())
