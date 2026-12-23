@@ -11,7 +11,7 @@ from terrascope_br_core.sources import ibge, inmet
 from terrascope_rmsp.sources import cge, chuva_online, roads, spaguas
 from terrascope_rmsp.tabs import grande_sp_tabs
 
-LAYER_NAMES = {"br_viario", "br_radar", "br_inundation_cge"}
+LAYER_NAMES = {"br_viario", "br_radar", "br_pmsp_cge"}
 CORE_LAYER_NAMES = {"br_global_rain", "br_global_temp", "br_ufs", "br_municipios", "br_inmet_alerts"}
 
 

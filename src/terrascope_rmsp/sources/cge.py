@@ -1,4 +1,4 @@
-"""CGE flood-risk states by region of the city of São Paulo (br_inundation_cge).
+"""CGE flood-risk states by region of the city of São Paulo (br_pmsp_cge).
 
 The CGE (Centro de Gerenciamento de Emergências Climáticas, of the city hall)
 publishes the state of each of the 32 subprefeituras as a map image, with no
@@ -513,12 +513,14 @@ def _modified(headers: dict) -> float:
 
 
 class CgeAlertsLayer(inmet.InmetAlertsLayer):
-    # Named so that it sorts after br_inmet_alerts and before br_radar (the draw order).
-    name = "br_inundation_cge"
+    # Named so that it sorts after br_municipios and before br_radar (the draw order):
+    # drawn before the IBGE city outlines, its edges were hidden where a subprefeitura
+    # border is a city border, as São Miguel Paulista's with Guarulhos (#14).
+    name = "br_pmsp_cge"
     # Every letter is taken by the app, the built-in layers or the other BR layers:
     # this layer is switched on its legend line only.
     toggle_key = ""
-    switch_action = "br_inundation_cge.toggle"
+    switch_action = "br_pmsp_cge.toggle"
     # The colour of a region is its state: a region over the whole view keeps its
     # fill (the INMET layer names such a warning in the legend instead of drawing it).
     skip_covering_fill = False

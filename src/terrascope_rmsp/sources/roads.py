@@ -97,7 +97,7 @@ def find_asset_url(releases: list) -> str:
 
 class RoadsLayer(SourceLayer):
     name = "br_viario"
-    toggle_key = ""                              # the legend line switches it (like br_inundation_cge)
+    toggle_key = ""                              # the legend line switches it (like br_pmsp_cge)
     switch_action = "br_viario.toggle"
     source_name = _("Roads (OSM)")
     info_title = _("ROAD")

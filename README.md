@@ -37,7 +37,7 @@ names, as on the WEATHER tab.
 | Layer (`--disable-layer`) | Key | Source | Refresh | Notes |
 |---|---|---|---|---|
 | `br_radar` | T, or the legend's `on \| off` | IAG-USP Chuva Online, 36 km radar | 10 min | hidden when the newest frame is over 30 min old; off, it fetches nothing and has no slider (the choice is kept between runs) |
-| `br_inundation_cge` | (legend switch) | CGE, flood-risk state of each of the 32 subprefeituras of the city of São Paulo; outlines from GeoSampa | 5 min (outlines: 30 days) | from zoom 16 on; watch / attention / overflow imminent / alert, read from the colours of the CGE alert map (see below); states hidden when over 1 h old |
+| `br_pmsp_cge` | (legend switch) | CGE, flood-risk state of each of the 32 subprefeituras of the city of São Paulo; outlines from GeoSampa | 5 min (outlines: 30 days) | from zoom 16 on; watch / attention / overflow imminent / alert, read from the colours of the CGE alert map (see below); states hidden when over 1 h old |
 | `br_viario` | (legend switch) | OpenStreetMap roads of the 39 municipalities of the Região Metropolitana de São Paulo (ODbL), a file built weekly and published as a release asset | once a week at most; kept for offline use | off when the tab opens; from zoom 16 motorways and trunk roads, 64 primary and secondary, 256 tertiary, 512 local streets; one colour per class (see below) |
 
 The layer names keep the `br_` prefix they had in TerrascopeBr: the draw order (sorted by name across the installed
