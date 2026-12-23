@@ -129,7 +129,7 @@ def test_the_edge_of_a_region_in_a_state_is_cells_in_its_colour(layer):
     land = config.CFG["map"]["land_color"]
     for state in ("alerta", "atencao"):
         assert cge.STATES[state][0] in colours                          # the edge
-        assert cge.inmet.tint(cge.STATES[state][0], land) in colours    # the inside, tinted
+        assert cge.inmet.tint(cge.STATES[state][0], land, cge.FILL_STRENGTH) in colours   # the inside
     assert not render.line_layers
 
 
@@ -142,14 +142,18 @@ def test_a_region_over_the_whole_view_keeps_its_state_colour(layer):
     view = View(region["lon"], region["lat"], 16384, 12, 4)
     cells = layer.build(view).bg_cells
     assert len(cells) == 12 * 4, "the view must lie inside the region for this test"
-    assert set(cells.values()) == {cge.inmet.tint(cge.STATES["alerta"][0], config.CFG["map"]["land_color"])}
+    assert set(cells.values()) == {
+        cge.inmet.tint(cge.STATES["alerta"][0], config.CFG["map"]["land_color"], cge.FILL_STRENGTH)}
 
 
-def test_a_quiet_day_has_outlines_and_no_colour(layer):
+def test_a_quiet_day_has_outlines_and_every_region_in_the_watch_grey(layer):
+    # #15: every subprefeitura is filled with its CGE colour, "watch" (grey) included.
     _write({})
     layer.reload()
     render = layer.render(CITY)
-    assert render.lines and not render.markers and not render.bg_cells
+    assert render.lines and not render.markers
+    grey = cge.inmet.tint(cge.STATES["observacao"][0], config.CFG["map"]["land_color"], cge.FILL_STRENGTH)
+    assert set(render.bg_cells.values()) == {grey}
     assert len(layer.legend_lines()) == 2 and layer.legend_lines()[1].legend_items
 
 
@@ -570,3 +574,14 @@ def test_the_layer_is_drawn_after_the_city_outlines_and_before_the_radar():
     from terrascope_rmsp.sources import chuva_online
 
     assert ibge.MunicipalityOutlinesLayer.name < cge.CgeAlertsLayer.name < chuva_online.RadarLayer.name
+
+
+def test_every_region_is_filled_and_the_cge_state_is_stronger_than_the_inmet_tint(layer):
+    # #15: the regions in "watch" are filled too, and a state reads over an INMET
+    # warning of the same colour.
+    _write({"SE": "alerta"})
+    layer.reload()
+    land = config.CFG["map"]["land_color"]
+    colours = set(layer.build(ZOOMED).bg_cells.values())
+    assert cge.inmet.tint(cge.STATES["observacao"][0], land, cge.FILL_STRENGTH) in colours
+    assert cge.FILL_STRENGTH > cge.inmet.TINT_STRENGTH
