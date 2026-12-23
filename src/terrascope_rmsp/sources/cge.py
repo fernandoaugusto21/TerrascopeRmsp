@@ -702,6 +702,7 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         floods_current = self._floods_current()
         named = view.zoom >= LABEL_MIN_ZOOM
         taken = set(taken or ())   # cells of the state markers: a name does not cover them
+        texts: set = set()         # cells of the names and badges drawn so far
         markers: list[Marker] = []
         for region in sorted(self.regions, key=lambda region: -region["area"]):
             cell = view.to_cell(region["lon"], region["lat"])
@@ -714,9 +715,12 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
             name = region["region"] if named else ""
             badge = f"≈{active}" if colour is not None else ""
             span = {(x + dx, cell[1]) for dx in range(len(name) + (1 if name and badge else 0) + len(badge))}
-            if span & taken:
+            # A blank cell between two texts: "SapopembaSão Mateus" read as one name.
+            around = span | {(x - 1, cell[1]), (x + len(span), cell[1])}
+            if span & taken or around & texts:
                 continue
             taken |= span
+            texts |= span
             selected = self._is_selected(region)
             if name:
                 markers.append(Marker(x, cell[1], LABEL_COLOR, label=name, item=region, selected=selected))

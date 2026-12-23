@@ -405,6 +405,21 @@ def test_names_do_not_cover_each_other(layer):
     assert len(cells) == len(set(cells))
 
 
+def test_names_of_two_regions_keep_a_blank_cell_between(layer):
+    # "SapopembaSão Mateus": two names that touched read as one.
+    view = ZOOMED
+    lon = lambda x: view.origin_lon + (x + 0.5) * view.lon_span / view.width   # noqa: E731
+    lat = view.origin_lat - 10.5 * view.lat_span / view.height
+    def region(name, x, area):
+        return {"code": name[:2].upper(), "region": name, "lon": lon(x), "lat": lat, "area": area, "floods": []}
+    layer.floods_time = None
+    for second_x, drawn in ((20 + len("Sapopemba"), False), (21 + len("Sapopemba"), True)):
+        layer.regions = [region("Sapopemba", 20, 2.0), region("São Mateus", second_x, 1.0)]
+        names = [marker.label for marker in layer._region_markers(view, set())]
+        assert names == (["Sapopemba", "São Mateus"] if drawn else ["Sapopemba"])
+
+
+
 def test_old_flood_points_are_not_shown(layer):
     _write_floods(floods_time=time.time() - 2 * 3600)
     layer.reload()
