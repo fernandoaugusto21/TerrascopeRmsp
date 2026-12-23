@@ -73,16 +73,26 @@ LABELS = {
 
 def find_asset_url(releases: list) -> str:
     """Download address of the road file in the newest release that has it. `releases` is
-    the GitHub API list, newest first; drafts are skipped. Raises SourceError when none has it."""
-    for release in releases:
+    the GitHub API list; drafts are skipped. Newest means the latest `published_at`: the API
+    orders the list by the date of each release's commit, which is the same for every weekly
+    release made while the branch does not change. Releases with the same (or no) publication
+    date keep the list order. Raises SourceError when none has it."""
+    best = None                                  # (published_at, -position, url)
+    for position, release in enumerate(releases):
         if not isinstance(release, dict) or release.get("draft"):
             continue
         for asset in release.get("assets") or []:
             if isinstance(asset, dict) and asset.get("name") == roads_format.ASSET_NAME:
                 url = asset.get("browser_download_url")
                 if url:
-                    return str(url)
-    raise SourceError("no release has the road file yet")
+                    published = release.get("published_at")
+                    key = (published if isinstance(published, str) else "", -position, str(url))
+                    if best is None or key[:2] > best[:2]:
+                        best = key
+                    break
+    if best is None:
+        raise SourceError("no release has the road file yet")
+    return best[2]
 
 
 class RoadsLayer(SourceLayer):

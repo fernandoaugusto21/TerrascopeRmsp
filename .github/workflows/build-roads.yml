@@ -91,9 +91,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+        # Sorted by publishedAt: createdAt is the date of the release's commit, the same for
+        # every weekly release while main does not change, so it cannot tell them apart.
         run: |
-          gh release list --repo "$REPO" --limit 200 --json tagName,createdAt \
-            --jq '[.[] | select(.tagName | startswith("roads-"))] | sort_by(.createdAt) | reverse | .[env.KEEP_RELEASES | tonumber:] | .[].tagName' |
+          gh release list --repo "$REPO" --limit 200 --json tagName,publishedAt \
+            --jq '[.[] | select(.tagName | startswith("roads-"))] | sort_by(.publishedAt) | reverse | .[env.KEEP_RELEASES | tonumber:] | .[].tagName' |
           while read -r old; do
             gh release delete "$old" --repo "$REPO" --cleanup-tag --yes
           done

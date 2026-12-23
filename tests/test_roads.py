@@ -237,6 +237,31 @@ def test_drafts_and_releases_without_the_file_are_skipped():
         roads.find_asset_url(releases[:2])
 
 
+def test_the_latest_publication_wins_over_the_list_order():
+    # Weekly releases of an unchanged branch share their commit date, so the API may list an
+    # older one first; the publication date decides.
+    releases = _releases(
+        ("roads-20261207-1746", False, fmt.ASSET_NAME, "https://x/old"),
+        ("roads-20261221-1340", False, fmt.ASSET_NAME, "https://x/new"),
+        ("roads-20261214-2347", False, fmt.ASSET_NAME, "https://x/mid"),
+    )
+    for release, published in zip(releases, ("2026-12-07T17:46:59Z", "2026-12-21T13:40:24Z",
+                                             "2026-12-14T23:47:51Z")):
+        release["created_at"] = "2026-12-02T18:31:05Z"
+        release["published_at"] = published
+    assert roads.find_asset_url(releases) == "https://x/new"
+
+
+def test_releases_with_the_same_publication_keep_the_list_order():
+    releases = _releases(
+        ("roads-2", False, fmt.ASSET_NAME, "https://x/roads-2"),
+        ("roads-1", False, fmt.ASSET_NAME, "https://x/roads-1"),
+    )
+    for release in releases:
+        release["published_at"] = "2026-12-14T23:47:51Z"
+    assert roads.find_asset_url(releases) == "https://x/roads-2"
+
+
 @pytest.fixture
 def network(monkeypatch, tmp_path):
     """Routes roads.get to a fake GitHub: the release list, then the file. Counts the calls."""
