@@ -87,6 +87,10 @@ STATES = {
     "alerta": ("#ff3b30", N_("alert")),
 }
 ORDER = tuple(STATES)
+# Every region is filled with its state's colour, "watch" (grey) included, at this share
+# over the map: stronger than the INMET tint (inmet.TINT_STRENGTH), so inside the city the
+# CGE state is read over a statewide warning of the same colour (#15).
+FILL_STRENGTH = 0.5
 
 # The CGE names the regions as on its image map; GeoSampa by acronym (sg_subprefeitura).
 REGION_CODES = {
@@ -537,6 +541,8 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         super().__init__()
         self._outline_key = None
         self._outline_lines: list[str] = []
+        self._fill_key = None
+        self._fill: dict[tuple[int, int], str] = {}
         self.regions: list[dict] = []   # every region, with its state (items: the ones in a state)
         self._regions_retry_at = 0.0
         self._generation = 0            # counts parses: the cached drawings belong to one of them
@@ -659,6 +665,8 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         super().clear()
         self._outline_key = None
         self._outline_lines = []
+        self._fill_key = None
+        self._fill = {}
         self._drawn = False
 
     # -- drawing ----------------------------------------------------------------------
@@ -675,14 +683,43 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         if outline_key != self._outline_key:
             self._outline_lines = draw_outlines([ring for region in self.regions for ring in region["rings"]], view)
             self._outline_key = outline_key
-        if self.data_time is None or self.is_stale() or not self.items:
+        if self.data_time is None or self.is_stale():
             # Old states are not shown as current; names and flood points still are.
             return LayerRender(self._outline_lines, OUTLINE_COLOR, markers=self._region_markers(view, set()))
-        flagged = super().build(view)
+        flagged = super().build(view)   # the state markers of the regions in a state
         marked = {region["code"] for region in self.items}
         markers = [*flagged.markers,
                    *self._region_markers(view, marked, {(marker.x, marker.y) for marker in flagged.markers})]
-        return LayerRender(self._outline_lines, OUTLINE_COLOR, markers=markers, bg_cells=flagged.bg_cells)
+        # As the INMET cells: the fill depends on the land under the view and the map colours.
+        mask = self._land_mask
+        colours = (config.CFG["map"]["land_color"], config.CFG["map"]["water_color"],
+                   config.CFG["map"].get("transparent_blend_color"))
+        fill_key = (outline_key, self.data_time, None if mask is None else hash(mask.tobytes()), colours)
+        if fill_key != self._fill_key:
+            self._fill = self._fill_cells(view)
+            self._fill_key = fill_key
+        return LayerRender(self._outline_lines, OUTLINE_COLOR, markers=markers, bg_cells=self._fill)
+
+    def _fill_cells(self, view: View) -> dict[tuple[int, int], str]:
+        """Every region in its state's colour at FILL_STRENGTH over the land or water under
+        it, the milder states first. A region in a state other than "watch" gets full-colour
+        edge cells, drawn after every inside; the grey outlines part the others."""
+        land = self._land_cells(view)
+        land_colour = config.CFG["map"]["land_color"]
+        water_colour = config.CFG["map"]["water_color"]
+        insides: dict[tuple[int, int], str] = {}
+        edges: dict[tuple[int, int], str] = {}
+        for region in sorted(self.regions, key=lambda region: ORDER.index(region["state"])):
+            colour = region["color"]
+            shades = (inmet.tint(colour, land_colour, FILL_STRENGTH), inmet.tint(colour, water_colour, FILL_STRENGTH))
+            flagged = region["state"] != "observacao"
+            for (x, y), cell in inmet.warning_cells([region], view, land, None, edges=flagged).items():
+                if flagged and cell == colour:
+                    edges[(x, y)] = colour
+                else:
+                    insides[(x, y)] = shades[0] if land is None or land[y, x] else shades[1]
+        insides.update(edges)
+        return insides
 
     def _floods_current(self) -> bool:
         return self.floods_time is not None and time.time() - self.floods_time <= self.stale_after_seconds
