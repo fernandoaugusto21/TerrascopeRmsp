@@ -7,7 +7,7 @@ It is one of three packages:
 
 - [TerrascopeBrCore](https://github.com/fernandoaugusto21/TerrascopeBrCore): the shared code and the common layers
   (IBGE outlines, INMET warnings, rain and temperature cropped to Brazil, city weather from INMET);
-- [TerrascopeBr](https://github.com/fernandoaugusto21/terrascope-br): the BRASIL tab, with the national layers;
+- [TerrascopeBr](https://github.com/fernandoaugusto21/TerrascopeBr): the BRASIL tab, with the national layers;
 - TerrascopeRmsp (this one): what is exclusive to the RMSP or to the state of São Paulo.
 
 ## Install
@@ -40,7 +40,7 @@ names, as on the WEATHER tab.
 | `br_inundation_cge` | (legend switch) | CGE, flood-risk state of each of the 32 subprefeituras of the city of São Paulo; outlines from GeoSampa | 5 min (outlines: 30 days) | from zoom 16 on; watch / attention / overflow imminent / alert, read from the colours of the CGE alert map (see below); states hidden when over 1 h old |
 | `br_viario` | (legend switch) | OpenStreetMap roads of the 39 municipalities of the Região Metropolitana de São Paulo (ODbL), a file built weekly and published as a release asset | once a week at most; kept for offline use | off when the tab opens; from zoom 16 motorways and trunk roads, 64 primary and secondary, 256 tertiary, 512 local streets; one colour per class (see below) |
 
-The layer names keep the `br_` prefix they had in terrascope-br: the draw order (sorted by name across the installed
+The layer names keep the `br_` prefix they had in TerrascopeBr: the draw order (sorted by name across the installed
 packages) and the on/off choices kept between runs depend on them.
 
 The SP Águas rain gauge layer (`br_gauges`, state of São Paulo) is inactive since 2026-11-22: it is not registered
@@ -80,7 +80,7 @@ RMSP (`--area rmsp`, from the IBGE municipal mesh; `--area box` keeps a box inst
 (format in
 `src/terrascope_rmsp/roads_format.py`). `.github/workflows/build-roads.yml`
 builds it weekly and publishes it as a release named `roads-<time>`, marked as not the latest release. The layer
-downloads the file from the newest release of this repository that has it (of terrascope-br until
+downloads the file from the newest release of this repository that has it (of TerrascopeBr until
 this one publishes one), the first time it is switched on, and checks for a newer one
 once a week. Offline, the cached file is used.
 

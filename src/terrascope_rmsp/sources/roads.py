@@ -38,9 +38,9 @@ from terrascope_rmsp.roads_format import RoadFile
 _LINE_LAYERS = "line_layers" in getattr(LayerRender, "__dataclass_fields__", {})
 
 REPO = "fernandoaugusto21/TerrascopeRmsp"
-# The road file was published by terrascope-br (renamed TerrascopeBr; GitHub redirects the old
-# name) before this package took the roads: it is looked for there until TerrascopeRmsp has one.
-FALLBACK_REPO = "fernandoaugusto21/terrascope-br"
+# The road file was published by TerrascopeBr (called terrascope-br until 23/12/2026) before
+# this package took the roads: it is looked for there until TerrascopeRmsp has one.
+FALLBACK_REPO = "fernandoaugusto21/TerrascopeBr"
 # A repository may keep more releases than the weekly road file, so ten per page could leave
 # the newest roads-* release off the first page.
 RELEASES_URL = f"https://api.github.com/repos/{REPO}/releases?per_page=100"
@@ -292,7 +292,7 @@ def _releases(url: str) -> list:
 
 def _latest_asset() -> str:
     """Download address of the newest road file: from the releases of this repository, or
-    from those of terrascope-br while this one has none."""
+    from those of TerrascopeBr while this one has none."""
     try:
         return find_asset_url(_releases(RELEASES_URL))
     except SourceError as error:

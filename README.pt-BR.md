@@ -7,7 +7,7 @@ Camadas da Grande São Paulo (Região Metropolitana de São Paulo, RMSP) e uma a
 
 - [TerrascopeBrCore](https://github.com/fernandoaugusto21/TerrascopeBrCore): o código comum e as camadas comuns
   (contornos do IBGE, avisos do INMET, chuva e temperatura recortadas no Brasil, clima das cidades pelo INMET);
-- [TerrascopeBr](https://github.com/fernandoaugusto21/terrascope-br): a aba BRASIL, com as camadas nacionais;
+- [TerrascopeBr](https://github.com/fernandoaugusto21/TerrascopeBr): a aba BRASIL, com as camadas nacionais;
 - TerrascopeRmsp (este): o que é exclusivo da RMSP ou do estado de São Paulo.
 
 ## Instalação
@@ -40,7 +40,7 @@ mapa base, como na aba CLIMA.
 | `br_inundation_cge` | (chave na legenda) | CGE, estado de risco de alagamento de cada uma das 32 subprefeituras da cidade de São Paulo; contornos do GeoSampa | 5 min (contornos: 30 dias) | a partir do zoom 16; observação / atenção / iminência de transbordamento / alerta, lidos das cores do mapa de alertas do CGE (veja abaixo); estados ocultos quando têm mais de 1 h |
 | `br_viario` | (chave na legenda) | vias do OpenStreetMap dos 39 municípios da Região Metropolitana de São Paulo (ODbL), um arquivo gerado toda semana e publicado como asset de uma release | no máximo uma vez por semana; guardado para uso offline | desligada ao abrir a aba; a partir do zoom 16 autopistas e vias expressas, 64 vias primárias e secundárias, 256 terciárias, 512 ruas locais; uma cor por classe (veja abaixo) |
 
-Os nomes das camadas mantêm o prefixo `br_` que tinham no terrascope-br: a ordem de desenho (por nome, entre os
+Os nomes das camadas mantêm o prefixo `br_` que tinham no TerrascopeBr: a ordem de desenho (por nome, entre os
 pacotes instalados) e as escolhas de ligado/desligado guardadas entre as execuções dependem deles.
 
 A camada de pluviômetros da SP Águas (`br_gauges`, estado de São Paulo) está inativa desde 22/11/2026: ela não é
@@ -81,7 +81,7 @@ O plugin não lê o OpenStreetMap diretamente. O `packaging/roads/build_roads.py
 (`--area rmsp`, pela malha municipal do IBGE; `--area box` mantém um retângulo) e grava `br-viario-rmsp.npz` (formato em
 `src/terrascope_rmsp/roads_format.py`). O `.github/workflows/build-roads.yml` o gera
 toda semana e o publica numa release chamada `roads-<hora>`, marcada como não sendo a mais recente. A camada baixa o
-arquivo da release mais nova deste repositório que o tem (do terrascope-br, enquanto este não
+arquivo da release mais nova deste repositório que o tem (do TerrascopeBr, enquanto este não
 publicar uma), na primeira vez em que é ligada, e procura um mais novo uma vez por semana.
 Offline, usa o arquivo do cache.
 

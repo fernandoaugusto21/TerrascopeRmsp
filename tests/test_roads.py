@@ -283,8 +283,8 @@ def network(monkeypatch, tmp_path):
 
 
 def test_the_file_is_taken_from_terrascope_br_until_this_repository_publishes_one(monkeypatch):
-    """The road file moved from terrascope-br with the layer: until TerrascopeRmsp has a roads-*
-    release, the newest one of terrascope-br is used."""
+    """The road file moved from TerrascopeBr with the layer: until TerrascopeRmsp has a roads-*
+    release, the newest one of TerrascopeBr is used."""
     asked = []
 
     def fake_get(url, timeout, **kwargs):
@@ -302,7 +302,7 @@ def test_the_file_is_taken_from_terrascope_br_until_this_repository_publishes_on
 
 def test_no_road_file_anywhere_names_both_repositories(monkeypatch):
     monkeypatch.setattr(roads, "get", lambda url, timeout, **kwargs: (200, b"[]", {}))
-    with pytest.raises(SourceError, match="terrascope-br"):
+    with pytest.raises(SourceError, match="TerrascopeBr"):
         roads._latest_asset()
 
 
