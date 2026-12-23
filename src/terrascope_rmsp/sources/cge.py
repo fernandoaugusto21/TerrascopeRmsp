@@ -64,6 +64,7 @@ from terrascope_br_core.base import SourceLayer, key
 from terrascope_br_core.geo import Ring, coloured_edges, draw_outlines, view_key
 from terrascope_br_core.net import SourceError, get
 from terrascope_br_core.sources import inmet
+from terrascope_rmsp.tabs import TAB_NAME
 
 PAGE_URL = "https://www.cgesp.org/v3/mapas.jsp?arq=alertas"
 IMAGE_URL = "https://www.cgesp.org/cgesp/mapa_sp_geoserver.png"
@@ -73,6 +74,13 @@ REGIONS_URL = ("https://wms.geosampa.prefeitura.sp.gov.br/geoserver/geoportal/wf
 REGIONS_SECONDS = 30 * 24 * 3600
 REGIONS_RETRY_SECONDS = 3600        # wait after a failed outline refresh (the old outlines stay)
 THIN_DEGREES = 0.001                # about 110 m: a point closer than this to the last kept one is dropped
+
+# The INMET warnings draw their edges as braille lines on GRANDE SP (a map of a few
+# cities, where full-colour edge cells cover the names). Asked for here, when the
+# layers are built, not in tabs.py (see grande_sp_tabs). An older
+# terrascope-br-core has no BRAILLE_EDGE_TABS and keeps the cells.
+if isinstance(getattr(inmet, "BRAILLE_EDGE_TABS", None), set):
+    inmet.BRAILLE_EDGE_TABS.add(TAB_NAME)
 MIN_ZOOM = 16.0                     # the city of São Paulo is a few cells below this
 CITY_BOX = (-46.83, -24.01, -46.36, -23.36)   # west, south, east, north of the city
 OUTLINE_COLOR = "#8c98a4"
