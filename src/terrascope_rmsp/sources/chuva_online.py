@@ -88,6 +88,12 @@ _PALETTE_ORDER = np.argsort(_PALETTE_CODES)
 # colour of their mean level. Half blocks give two readings per cell, top and bottom.
 SUPERSAMPLE = 3
 MIN_COVERAGE = 0.5
+# Ground clutter: near the radar the frames carry rings of scattered 10-20 dBZ pixels, which
+# the site draws faintly. A rain pixel is kept when at least CLUTTER_SHARE of the pixels of
+# its CLUTTER_WINDOW x CLUTTER_WINDOW neighbourhood have rain too (#12). Measured on frames of
+# 2026-12-23: the rings go, a rain cell loses a fringe of a pixel or two.
+CLUTTER_WINDOW = 9
+CLUTTER_SHARE = 0.5
 HALF_BLOCK_UPPER = "\u2580"   # ▀
 HALF_BLOCK_LOWER = "\u2584"   # ▄
 
@@ -112,6 +118,24 @@ def frame_levels(rgb: np.ndarray, mask: np.ndarray) -> np.ndarray:
     index = np.clip(np.searchsorted(sorted_codes, codes), 0, len(sorted_codes) - 1)
     known = (sorted_codes[index] == codes) & mask
     return np.where(known, _PALETTE_ORDER[index] + 1, 0).astype(np.uint8)
+
+
+def drop_clutter(levels: np.ndarray) -> np.ndarray:
+    """`levels` (see frame_levels) without the rain pixels whose neighbourhood is mostly dry
+    (see CLUTTER_WINDOW): the ground-clutter rings around the radar."""
+    rain = levels > 0
+    radius = CLUTTER_WINDOW // 2
+    # Rain pixels in each window from a summed-area table; at the border, the window is cut.
+    table = np.pad(rain.astype(np.int32), ((1, 0), (1, 0))).cumsum(axis=0).cumsum(axis=1)
+    height, width = rain.shape
+    top = np.clip(np.arange(height) - radius, 0, height)
+    bottom = np.clip(np.arange(height) + radius + 1, 0, height)
+    left = np.clip(np.arange(width) - radius, 0, width)
+    right = np.clip(np.arange(width) + radius + 1, 0, width)
+    wet = (table[bottom][:, right] - table[top][:, right]
+           - table[bottom][:, left] + table[top][:, left])
+    area = (bottom - top)[:, None] * (right - left)[None, :]
+    return np.where(rain & (wet >= CLUTTER_SHARE * area), levels, 0).astype(levels.dtype)
 
 
 def half_cell_levels(levels: np.ndarray, view: View, supersample: int = SUPERSAMPLE) -> np.ndarray:
@@ -168,7 +192,7 @@ def radar_render(levels: np.ndarray, view: View) -> LayerRender:
 
 
 def frame_arrays(file: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None:
-    """(rgb, mask, levels) of a stored frame (see frame_levels), or None when it cannot be
+    """(rgb, mask, levels) of a stored frame (see frame_levels, drop_clutter), or None when it cannot be
     read. Decoding takes a few tens of milliseconds, so the last DECODED_FRAMES are kept."""
     name = str(file)
     if name in _decoded:
@@ -181,7 +205,7 @@ def frame_arrays(file: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None
         rgb, mask = decode_frame(data)
     except (OSError, ValueError):  # not an image, or cut short
         return None
-    arrays = (rgb, mask, frame_levels(rgb, mask))
+    arrays = (rgb, mask, drop_clutter(frame_levels(rgb, mask)))
     _decoded[name] = arrays
     while len(_decoded) > DECODED_FRAMES:
         _decoded.popitem(last=False)

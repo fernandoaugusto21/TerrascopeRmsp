@@ -133,3 +133,24 @@ def test_the_frame_has_twice_the_rows_of_detail():
 
 def test_the_radar_cells_select_nothing():
     assert radar.RadarLayer().hit_test_all(3, 3) == []
+
+
+def test_scattered_clutter_is_dropped_and_a_rain_cell_kept():
+    # #12: rings of scattered 10-20 dBZ pixels around the radar are ground clutter.
+    levels = np.zeros((100, 100), dtype=np.uint8)
+    levels[40:70, 40:70] = 30                              # a rain cell
+    rng = np.random.default_rng(12)
+    speckle = rng.random((100, 100)) < 0.15                # sparse rain pixels: the rings
+    speckle[30:80, 30:80] = False
+    levels[speckle] = 5
+    kept = radar.drop_clutter(levels)
+    assert not kept[speckle].any()
+    assert (kept[42:68, 42:68] == 30).all()                # the inside of the cell stays
+    assert kept.dtype == levels.dtype
+
+
+def test_the_stored_frame_loses_its_clutter_and_keeps_most_rain():
+    levels, _mask = _levels()
+    kept = radar.drop_clutter(levels)
+    assert ((kept > 0) <= (levels > 0)).all()
+    assert (kept > 0).sum() >= 0.5 * (levels > 0).sum()
