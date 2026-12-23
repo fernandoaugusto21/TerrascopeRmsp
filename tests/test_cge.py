@@ -8,7 +8,6 @@ import json
 import time
 from pathlib import Path
 
-import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
@@ -141,25 +140,6 @@ def test_the_edge_of_a_region_in_a_state_is_braille_in_its_colour(layer):
     # The alert edge runs along Sé's outline: every cell of that outline is in the edge.
     se = next(region for region in layer.items if region["code"] == "SE")
     assert _dots(cge.draw_outlines(se["rings"], ZOOMED)) <= by_colour[cge.STATES["alerta"][0]]
-
-
-def test_the_edge_keeps_the_dots_under_it_and_doubles_the_line_inward():
-    view = View(-46.6, -23.6, 4096, 40, 20)
-    w, e = view.origin_lon + 10 * view.lon_span / 40, view.origin_lon + 30 * view.lon_span / 40
-    n, s = view.origin_lat - 5 * view.lat_span / 20, view.origin_lat - 15 * view.lat_span / 20
-    box = [cge.Ring([[w, s], [e, s], [e, n], [w, n], [w, s]])]
-    other = [cge.Ring([[e, s], [e + 0.001, s], [e + 0.001, n], [e, n], [e, s]])]   # a neighbour on the east side
-    outlines = cge.draw_outlines(box + other, view)
-    layers, grey = cge.state_edges([{"rings": box, "color": "#ff3b30"}], view, outlines)
-    (edge, colour), = layers
-    assert colour == "#ff3b30"
-    single, double = cge._codes(cge.draw_outlines(box, view), view), cge._codes(edge, view)
-    assert ((single & double) == single).all()                       # every dot of the outline is kept
-    assert int(np.unpackbits(double.view(np.uint8)).sum()) > int(np.unpackbits(single.view(np.uint8)).sum())
-    neighbour = cge._codes(outlines, view)
-    taken = double != 0
-    assert ((double[taken] & neighbour[taken]) == neighbour[taken]).all()   # the neighbour's dots stay there
-    assert not (cge._codes(grey, view)[taken]).any()
 
 
 def test_a_region_over_the_whole_view_keeps_its_state_colour(layer):
@@ -343,6 +323,16 @@ def test_an_older_core_gets_geosampa_in_the_tab_line(monkeypatch):
     assert "GeoSampa" not in tabs.grande_sp_tabs()[0]["attribution"]
     monkeypatch.setattr(tabs, "_core_names_layer_credits", lambda: False)
     assert tabs.grande_sp_tabs()[0]["attribution"].endswith("GeoSampa (CC BY-SA 4.0)")
+
+
+def test_the_tab_asks_the_inmet_warnings_for_braille_edges(monkeypatch):
+    # BrCore#9: on GRANDE SP the full-colour edge cells covered the names.
+    from terrascope_br_core.sources import inmet
+    from terrascope_rmsp import tabs
+
+    monkeypatch.setattr(inmet, "BRAILLE_EDGE_TABS", set())
+    name = tabs.grande_sp_tabs()[0]["name"]
+    assert inmet.BRAILLE_EDGE_TABS == {name}
 
 
 # ---- region names, flood points, station and forecast ------------------------------
