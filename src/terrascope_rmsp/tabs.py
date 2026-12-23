@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from terrascope_rmsp._i18n import _
 
+TAB_NAME = "grande_sp"
+
 
 def _core_names_layer_credits() -> bool:
     """True when the core draws the layers' own credits (Layer.credits)."""
@@ -15,21 +17,11 @@ def _core_names_layer_credits() -> bool:
     return callable(getattr(Layer, "credits", None))
 
 
-def _braille_inmet_edges() -> None:
-    """The INMET warnings draw their edges as braille lines on this tab (a map of a
-    few cities, where full-colour edge cells cover the names). An older
-    terrascope-br-core has no BRAILLE_EDGE_TABS and keeps the cells."""
-    try:
-        from terrascope_br_core.sources import inmet
-    except ImportError:
-        return
-    tabs = getattr(inmet, "BRAILLE_EDGE_TABS", None)
-    if tabs is not None:
-        tabs.add("grande_sp")
-
-
 def grande_sp_tabs() -> list[dict]:
-    _braille_inmet_edges()
+    # Nothing here may import the core's UI (terrascope.core.ui, terrascope.core.tabs):
+    # the core is still loading the plugin tabs, and terrascope.core.tabs would build
+    # its tab list without this one (#10). The INMET braille edges for this tab are
+    # asked for in sources/cge.py, when the layers are built.
     attribution = _("Data: IBGE, IAG-USP, INMET, CGE, RainViewer, Open-Meteo, OpenStreetMap")
     if not _core_names_layer_credits():
         # An older core does not draw the layers' credits: GeoSampa (CC BY-SA 4.0 asks to
@@ -37,7 +29,7 @@ def grande_sp_tabs() -> list[dict]:
         attribution += " · GeoSampa (CC BY-SA 4.0)"
     return [
         {
-            "name": "grande_sp",
+            "name": TAB_NAME,
             "label": _("GRANDE SP"),
             "color": "#4e79a7",
             "blurb": _("Greater São Paulo: roads, the IAG-USP radar, CGE flooding and city weather, with "

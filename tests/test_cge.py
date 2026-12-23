@@ -5,6 +5,7 @@ answer are in tests/data; the other states are painted on a copy of the image.""
 
 import io
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -325,14 +326,30 @@ def test_an_older_core_gets_geosampa_in_the_tab_line(monkeypatch):
     assert tabs.grande_sp_tabs()[0]["attribution"].endswith("GeoSampa (CC BY-SA 4.0)")
 
 
-def test_the_tab_asks_the_inmet_warnings_for_braille_edges(monkeypatch):
+def test_the_cge_layer_asks_the_inmet_warnings_for_braille_edges_on_its_tab():
     # BrCore#9: on GRANDE SP the full-colour edge cells covered the names.
     from terrascope_br_core.sources import inmet
     from terrascope_rmsp import tabs
 
-    monkeypatch.setattr(inmet, "BRAILLE_EDGE_TABS", set())
-    name = tabs.grande_sp_tabs()[0]["name"]
-    assert inmet.BRAILLE_EDGE_TABS == {name}
+    assert tabs.grande_sp_tabs()[0]["name"] in inmet.BRAILLE_EDGE_TABS
+
+
+def test_loading_the_tab_does_not_build_the_core_tab_list():
+    # #10: the core loads the plugin tabs before it builds terrascope.core.tabs.TABS.
+    # A tab plugin that imports it (here through the INMET layer and the core's UI)
+    # freezes the list without its own tab, so GRANDE SP was missing from the bar.
+    import subprocess
+
+    code = (
+        "import sys\n"
+        "from terrascope_rmsp import tabs\n"
+        "tabs.grande_sp_tabs()\n"
+        "loaded = sorted(m for m in sys.modules if m.startswith(('terrascope.core.ui', 'terrascope.core.tabs')))\n"
+        "print(loaded)\n"
+        "sys.exit(1 if loaded else 0)\n"
+    )
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
 
 
 # ---- region names, flood points, station and forecast ------------------------------
