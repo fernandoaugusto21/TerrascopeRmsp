@@ -20,8 +20,7 @@ def _core_names_layer_credits() -> bool:
 def grande_sp_tabs() -> list[dict]:
     # Nothing here may import the core's UI (terrascope.core.ui, terrascope.core.tabs):
     # the core is still loading the plugin tabs, and terrascope.core.tabs would build
-    # its tab list without this one (#10). The INMET braille edges for this tab are
-    # asked for in sources/cge.py, when the layers are built.
+    # its tab list without this one (#10).
     attribution = _("Data: IBGE, IAG-USP, INMET, CGE, RainViewer, Open-Meteo, OpenStreetMap")
     if not _core_names_layer_credits():
         # An older core does not draw the layers' credits: GeoSampa (CC BY-SA 4.0 asks to
