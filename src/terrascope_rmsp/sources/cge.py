@@ -52,7 +52,7 @@ from datetime import datetime, timedelta
 from email.utils import parsedate_to_datetime
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from terrascope.core import config
 from terrascope.core.layer import CLICK_RADIUS, LayerRender, Marker, SidebarLine
@@ -61,7 +61,7 @@ from terrascope.core.view import View
 from terrascope_rmsp import store
 from terrascope_rmsp._i18n import N_, _, ngettext
 from terrascope_br_core.base import SourceLayer, key
-from terrascope_br_core.geo import Ring, draw_outlines, view_key
+from terrascope_br_core.geo import Ring, coloured_edges, draw_outlines, view_key
 from terrascope_br_core.net import SourceError, get
 from terrascope_br_core.sources import inmet
 
@@ -511,70 +511,6 @@ def _modified(headers: dict) -> float:
     return time.time()
 
 
-def _codes(lines: list[str], view: View) -> np.ndarray:
-    """A (height, width) array of the braille dot bits of `lines`."""
-    codes = np.zeros((view.height, view.width), dtype=np.uint16)
-    for row, line in enumerate(lines[:view.height]):
-        values = np.frombuffer(line[:view.width].encode("utf-16-le"), dtype="<u2")
-        codes[row, :len(values)] = values - 0x2800
-    return codes
-
-
-def _lines(codes: np.ndarray) -> list[str]:
-    braille = np.ascontiguousarray(codes + 0x2800, dtype="<u2")
-    return [row.tobytes().decode("utf-16-le") for row in braille]
-
-
-def edge_dots(rings: list[Ring], view: View) -> np.ndarray:
-    """Dot bits of a region's edge: its outline, doubled one dot inward (the dots
-    next to the outline that lie inside the region), so the edge is two dots wide
-    and stands out from the one-dot outlines of the other regions."""
-    stroke = view.new_image()
-    draw = ImageDraw.Draw(stroke)
-    inside = np.zeros((stroke.height, stroke.width), dtype=bool)
-    for ring in rings:
-        if not ring.touches(view):
-            continue
-        xs = (ring.points[:, 0] - view.origin_lon) * view.scale_x
-        ys = (view.origin_lat - ring.points[:, 1]) * view.scale_y
-        pixels = list(zip(xs.tolist(), ys.tolist()))
-        if len(pixels) < 2:
-            continue
-        draw.line(pixels, fill=255, width=1)
-        if len(pixels) >= 3:
-            fill = view.new_image()
-            ImageDraw.Draw(fill).polygon(pixels, fill=255)
-            inside ^= np.asarray(fill) > 0      # even-odd: a hole stays outside
-    outline = np.asarray(stroke) > 0
-    padded = np.pad(outline, 1)
-    near = np.zeros_like(outline)
-    for dy in (0, 1, 2):
-        for dx in (0, 1, 2):
-            near |= padded[dy:dy + outline.shape[0], dx:dx + outline.shape[1]]
-    edge = outline | (near & inside)
-    return _codes(view.to_lines(Image.fromarray(edge.astype(np.uint8) * 255)), view)
-
-
-def state_edges(regions: list[dict], view: View, outline_lines: list[str]):
-    """The edges of the regions in a state as braille lines in their colours, and
-    the grey outlines without the cells those edges take. `regions` goes mildest
-    first: where edges meet, the worse state's colour shows. A cell an edge takes
-    keeps every dot of that cell (the grey outlines' and the milder edges'), so no
-    line is cut there; only its colour changes."""
-    grey = _codes(outline_lines, view)
-    dots = grey.copy()
-    owner = np.full(grey.shape, -1, dtype=np.int16)
-    colours: list[str] = []
-    for region in regions:
-        edge = edge_dots(region["rings"], view)
-        if region["color"] not in colours:
-            colours.append(region["color"])
-        dots |= edge
-        owner[edge != 0] = colours.index(region["color"])
-    layers = [(_lines(np.where(owner == index, dots, 0)), colour) for index, colour in enumerate(colours)]
-    return layers, _lines(np.where(owner < 0, grey, 0))
-
-
 class CgeAlertsLayer(inmet.InmetAlertsLayer):
     # Named so that it sorts after br_inmet_alerts and before br_radar (the draw order).
     name = "br_inundation_cge"
@@ -586,7 +522,7 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
     # fill (the INMET layer names such a warning in the legend instead of drawing it).
     skip_covering_fill = False
     # A region is a few cells wide: full-colour edge cells would cover its outline,
-    # its neighbours' and the names. The edges are braille lines (see state_edges).
+    # its neighbours' and the names. The edges are braille lines (see coloured_edges in terrascope_br_core.geo).
     edge_cells = False
     source_name = _("CGE flood risk, São Paulo city")
     info_title = _("CGE REGION")
@@ -749,7 +685,7 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
                    *self._region_markers(view, marked, {(marker.x, marker.y) for marker in flagged.markers})]
         edges_key = (outline_key, tuple(region["id"] for region in self.items))
         if edges_key != self._edges_key:
-            self._edges = state_edges(self.items, view, self._outline_lines)
+            self._edges = coloured_edges(self.items, view, self._outline_lines)
             self._edges_key = edges_key
         layers, outlines = self._edges
         return LayerRender(outlines, OUTLINE_COLOR, markers=markers, bg_cells=flagged.bg_cells,
