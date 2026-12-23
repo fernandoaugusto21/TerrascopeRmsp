@@ -43,7 +43,7 @@ def grande_sp_tabs() -> list[dict]:
                 "br_municipios",
                 "br_radar",
                 "br_inmet_alerts",
-                "br_inundation_cge",
+                "br_pmsp_cge",
             ],
             "detailed": True,
             # The city temperature labels take the place of the basemap's city names (as on the WEATHER tab).

@@ -1,4 +1,4 @@
-"""CGE flood-risk states by region (br_inundation_cge): the image map, the
+"""CGE flood-risk states by region (br_pmsp_cge): the image map, the
 colours of the states, the GeoSampa outlines and the layer. The real page and
 image of 21/11/2026 (every region in watch) and a coarse copy of the GeoSampa
 answer are in tests/data; the other states are painted on a copy of the image."""
@@ -561,3 +561,12 @@ def test_every_region_has_a_zone_even_on_a_day_without_floods(layer):
     layer.reload()
     assert len(cge.REGION_ZONES) == 32 and set(cge.REGION_ZONES) == set(cge.REGION_CODES.values())
     assert all(region["zone"] for region in layer.regions)
+
+
+def test_the_layer_is_drawn_after_the_city_outlines_and_before_the_radar():
+    # #14: plugin layers draw in entry-point name order; drawn before br_municipios,
+    # the CGE edges were hidden where a subprefeitura border is a city border.
+    from terrascope_br_core.sources import ibge
+    from terrascope_rmsp.sources import chuva_online
+
+    assert ibge.MunicipalityOutlinesLayer.name < cge.CgeAlertsLayer.name < chuva_online.RadarLayer.name

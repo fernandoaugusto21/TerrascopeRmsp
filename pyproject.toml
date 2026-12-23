@@ -43,11 +43,12 @@ grande_sp = "terrascope_rmsp.tabs:grande_sp_tabs"
 # which is sorted by name across every installed package: TerrascopeBrCore's br_global_*
 # sort before br_radar, so the IAG-USP radar is drawn over the global rain. The names
 # keep the br_ prefix of terrascope-br, where these layers were born: renaming them
-# changes the draw order and forgets the user's on/off choices (see tests).
+# changes the draw order (see tests). br_pmsp_cge sorts after TerrascopeBrCore's
+# br_municipios, so the CGE edges are drawn over the IBGE city outlines (#14).
 br_viario = "terrascope_rmsp.sources.roads:RoadsLayer"
 # br_gauges (terrascope_rmsp.sources.spaguas:RainGaugeLayer) is inactive: see spaguas.ENABLED.
 br_radar = "terrascope_rmsp.sources.chuva_online:RadarLayer"
-br_inundation_cge = "terrascope_rmsp.sources.cge:CgeAlertsLayer"
+br_pmsp_cge = "terrascope_rmsp.sources.cge:CgeAlertsLayer"
 
 [project.entry-points."terrascope.weather_providers"]
 # The CGE for the municipality of São Paulo, ahead of TerrascopeBrCore's INMET provider
