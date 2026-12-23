@@ -8,6 +8,7 @@ import json
 import time
 from pathlib import Path
 
+import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
@@ -112,11 +113,53 @@ def test_regions_in_a_state_are_coloured_and_marked_the_rest_only_outlined(layer
     render = layer.build(CITY)
     assert any(line.strip("⠀ ") for line in render.lines)    # every outline
     assert {marker.item["code"] for marker in render.markers} == {"LA", "SE"}
-    colours = set(render.bg_cells.values())
-    assert cge.STATES["alerta"][0] in colours and cge.STATES["atencao"][0] in colours
+    land = config.CFG["map"]["land_color"]
+    colours = set(render.bg_cells.values())   # the insides, tinted
+    assert {cge.inmet.tint(cge.STATES[state][0], land) for state in ("alerta", "atencao")} <= colours
+    assert [colour for _lines, colour in render.line_layers] == [cge.STATES["atencao"][0], cge.STATES["alerta"][0]]
     layer.select(next(marker.item for marker in render.markers if marker.item["code"] == "SE"))
     rows = dict(layer.info_rows())
     assert rows["STATE"] == "alert" and rows["SOURCE"] == "CGE"
+
+
+def _dots(lines) -> set[tuple[int, int]]:
+    return {(x, y) for y, line in enumerate(lines) for x, char in enumerate(line) if char not in "\u2800 "}
+
+
+def test_the_edge_of_a_region_in_a_state_is_braille_in_its_colour(layer):
+    # Rmsp#5: no full-colour edge cells covering the outlines and the names.
+    _write({"SE": "alerta", "LA": "atencao"})
+    layer.reload()
+    render = layer.build(ZOOMED)
+    state_colours = {cge.STATES[state][0] for state in ("alerta", "atencao")}
+    assert not state_colours & set(render.bg_cells.values())           # no edge cells in the colour
+    by_colour = {colour: _dots(lines) for lines, colour in render.line_layers}
+    assert set(by_colour) <= state_colours and by_colour[cge.STATES["alerta"][0]]
+    grey = _dots(render.lines)
+    for cells in by_colour.values():
+        assert not cells & grey                                          # an edge cell is in one colour
+    # The alert edge runs along Sé's outline: every cell of that outline is in the edge.
+    se = next(region for region in layer.items if region["code"] == "SE")
+    assert _dots(cge.draw_outlines(se["rings"], ZOOMED)) <= by_colour[cge.STATES["alerta"][0]]
+
+
+def test_the_edge_keeps_the_dots_under_it_and_doubles_the_line_inward():
+    view = View(-46.6, -23.6, 4096, 40, 20)
+    w, e = view.origin_lon + 10 * view.lon_span / 40, view.origin_lon + 30 * view.lon_span / 40
+    n, s = view.origin_lat - 5 * view.lat_span / 20, view.origin_lat - 15 * view.lat_span / 20
+    box = [cge.Ring([[w, s], [e, s], [e, n], [w, n], [w, s]])]
+    other = [cge.Ring([[e, s], [e + 0.001, s], [e + 0.001, n], [e, n], [e, s]])]   # a neighbour on the east side
+    outlines = cge.draw_outlines(box + other, view)
+    layers, grey = cge.state_edges([{"rings": box, "color": "#ff3b30"}], view, outlines)
+    (edge, colour), = layers
+    assert colour == "#ff3b30"
+    single, double = cge._codes(cge.draw_outlines(box, view), view), cge._codes(edge, view)
+    assert ((single & double) == single).all()                       # every dot of the outline is kept
+    assert int(np.unpackbits(double.view(np.uint8)).sum()) > int(np.unpackbits(single.view(np.uint8)).sum())
+    neighbour = cge._codes(outlines, view)
+    taken = double != 0
+    assert ((double[taken] & neighbour[taken]) == neighbour[taken]).all()   # the neighbour's dots stay there
+    assert not (cge._codes(grey, view)[taken]).any()
 
 
 def test_a_region_over_the_whole_view_keeps_its_state_colour(layer):

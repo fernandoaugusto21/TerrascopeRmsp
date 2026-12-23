@@ -52,7 +52,7 @@ from datetime import datetime, timedelta
 from email.utils import parsedate_to_datetime
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from terrascope.core import config
 from terrascope.core.layer import CLICK_RADIUS, LayerRender, Marker, SidebarLine
@@ -511,6 +511,70 @@ def _modified(headers: dict) -> float:
     return time.time()
 
 
+def _codes(lines: list[str], view: View) -> np.ndarray:
+    """A (height, width) array of the braille dot bits of `lines`."""
+    codes = np.zeros((view.height, view.width), dtype=np.uint16)
+    for row, line in enumerate(lines[:view.height]):
+        values = np.frombuffer(line[:view.width].encode("utf-16-le"), dtype="<u2")
+        codes[row, :len(values)] = values - 0x2800
+    return codes
+
+
+def _lines(codes: np.ndarray) -> list[str]:
+    braille = np.ascontiguousarray(codes + 0x2800, dtype="<u2")
+    return [row.tobytes().decode("utf-16-le") for row in braille]
+
+
+def edge_dots(rings: list[Ring], view: View) -> np.ndarray:
+    """Dot bits of a region's edge: its outline, doubled one dot inward (the dots
+    next to the outline that lie inside the region), so the edge is two dots wide
+    and stands out from the one-dot outlines of the other regions."""
+    stroke = view.new_image()
+    draw = ImageDraw.Draw(stroke)
+    inside = np.zeros((stroke.height, stroke.width), dtype=bool)
+    for ring in rings:
+        if not ring.touches(view):
+            continue
+        xs = (ring.points[:, 0] - view.origin_lon) * view.scale_x
+        ys = (view.origin_lat - ring.points[:, 1]) * view.scale_y
+        pixels = list(zip(xs.tolist(), ys.tolist()))
+        if len(pixels) < 2:
+            continue
+        draw.line(pixels, fill=255, width=1)
+        if len(pixels) >= 3:
+            fill = view.new_image()
+            ImageDraw.Draw(fill).polygon(pixels, fill=255)
+            inside ^= np.asarray(fill) > 0      # even-odd: a hole stays outside
+    outline = np.asarray(stroke) > 0
+    padded = np.pad(outline, 1)
+    near = np.zeros_like(outline)
+    for dy in (0, 1, 2):
+        for dx in (0, 1, 2):
+            near |= padded[dy:dy + outline.shape[0], dx:dx + outline.shape[1]]
+    edge = outline | (near & inside)
+    return _codes(view.to_lines(Image.fromarray(edge.astype(np.uint8) * 255)), view)
+
+
+def state_edges(regions: list[dict], view: View, outline_lines: list[str]):
+    """The edges of the regions in a state as braille lines in their colours, and
+    the grey outlines without the cells those edges take. `regions` goes mildest
+    first: where edges meet, the worse state's colour shows. A cell an edge takes
+    keeps every dot of that cell (the grey outlines' and the milder edges'), so no
+    line is cut there; only its colour changes."""
+    grey = _codes(outline_lines, view)
+    dots = grey.copy()
+    owner = np.full(grey.shape, -1, dtype=np.int16)
+    colours: list[str] = []
+    for region in regions:
+        edge = edge_dots(region["rings"], view)
+        if region["color"] not in colours:
+            colours.append(region["color"])
+        dots |= edge
+        owner[edge != 0] = colours.index(region["color"])
+    layers = [(_lines(np.where(owner == index, dots, 0)), colour) for index, colour in enumerate(colours)]
+    return layers, _lines(np.where(owner < 0, grey, 0))
+
+
 class CgeAlertsLayer(inmet.InmetAlertsLayer):
     # Named so that it sorts after br_inmet_alerts and before br_radar (the draw order).
     name = "br_inundation_cge"
@@ -521,6 +585,9 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
     # The colour of a region is its state: a region over the whole view keeps its
     # fill (the INMET layer names such a warning in the legend instead of drawing it).
     skip_covering_fill = False
+    # A region is a few cells wide: full-colour edge cells would cover its outline,
+    # its neighbours' and the names. The edges are braille lines (see state_edges).
+    edge_cells = False
     source_name = _("CGE flood risk, São Paulo city")
     info_title = _("CGE REGION")
     credit = "CGE"   # in the tab's credits; GeoSampa is named by credits() while the outlines show
@@ -531,6 +598,8 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         super().__init__()
         self._outline_key = None
         self._outline_lines: list[str] = []
+        self._edges_key = None
+        self._edges: tuple[list, list[str]] = ([], [])
         self.regions: list[dict] = []   # every region, with its state (items: the ones in a state)
         self._regions_retry_at = 0.0
         self._generation = 0            # counts parses: the cached drawings belong to one of them
@@ -653,6 +722,8 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         super().clear()
         self._outline_key = None
         self._outline_lines = []
+        self._edges_key = None
+        self._edges = ([], [])
         self._drawn = False
 
     # -- drawing ----------------------------------------------------------------------
@@ -676,7 +747,13 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         marked = {region["code"] for region in self.items}
         markers = [*flagged.markers,
                    *self._region_markers(view, marked, {(marker.x, marker.y) for marker in flagged.markers})]
-        return LayerRender(self._outline_lines, OUTLINE_COLOR, markers=markers, bg_cells=flagged.bg_cells)
+        edges_key = (outline_key, tuple(region["id"] for region in self.items))
+        if edges_key != self._edges_key:
+            self._edges = state_edges(self.items, view, self._outline_lines)
+            self._edges_key = edges_key
+        layers, outlines = self._edges
+        return LayerRender(outlines, OUTLINE_COLOR, markers=markers, bg_cells=flagged.bg_cells,
+                           line_layers=layers)
 
     def _floods_current(self) -> bool:
         return self.floods_time is not None and time.time() - self.floods_time <= self.stale_after_seconds
