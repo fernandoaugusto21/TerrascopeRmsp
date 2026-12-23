@@ -61,10 +61,9 @@ from terrascope.core.view import View
 from terrascope_rmsp import store
 from terrascope_rmsp._i18n import N_, _, ngettext
 from terrascope_br_core.base import SourceLayer, key
-from terrascope_br_core.geo import Ring, coloured_edges, draw_outlines, view_key
+from terrascope_br_core.geo import Ring, draw_outlines, view_key
 from terrascope_br_core.net import SourceError, get
 from terrascope_br_core.sources import inmet
-from terrascope_rmsp.tabs import TAB_NAME
 
 PAGE_URL = "https://www.cgesp.org/v3/mapas.jsp?arq=alertas"
 IMAGE_URL = "https://www.cgesp.org/cgesp/mapa_sp_geoserver.png"
@@ -75,12 +74,6 @@ REGIONS_SECONDS = 30 * 24 * 3600
 REGIONS_RETRY_SECONDS = 3600        # wait after a failed outline refresh (the old outlines stay)
 THIN_DEGREES = 0.001                # about 110 m: a point closer than this to the last kept one is dropped
 
-# The INMET warnings draw their edges as braille lines on GRANDE SP (a map of a few
-# cities, where full-colour edge cells cover the names). Asked for here, when the
-# layers are built, not in tabs.py (see grande_sp_tabs). An older
-# terrascope-br-core has no BRAILLE_EDGE_TABS and keeps the cells.
-if isinstance(getattr(inmet, "BRAILLE_EDGE_TABS", None), set):
-    inmet.BRAILLE_EDGE_TABS.add(TAB_NAME)
 MIN_ZOOM = 16.0                     # the city of São Paulo is a few cells below this
 CITY_BOX = (-46.83, -24.01, -46.36, -23.36)   # west, south, east, north of the city
 OUTLINE_COLOR = "#8c98a4"
@@ -529,9 +522,9 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
     # The colour of a region is its state: a region over the whole view keeps its
     # fill (the INMET layer names such a warning in the legend instead of drawing it).
     skip_covering_fill = False
-    # A region is a few cells wide: full-colour edge cells would cover its outline,
-    # its neighbours' and the names. The edges are braille lines (see coloured_edges in terrascope_br_core.geo).
-    edge_cells = False
+    # The edge cells of a region in a state get the full colour, as the INMET warnings'
+    # (#13: braille edges in the state's colour looked odd next to the grey outlines).
+    edge_cells = True
     source_name = _("CGE flood risk, São Paulo city")
     info_title = _("CGE REGION")
     credit = "CGE"   # in the tab's credits; GeoSampa is named by credits() while the outlines show
@@ -542,8 +535,6 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         super().__init__()
         self._outline_key = None
         self._outline_lines: list[str] = []
-        self._edges_key = None
-        self._edges: tuple[list, list[str]] = ([], [])
         self.regions: list[dict] = []   # every region, with its state (items: the ones in a state)
         self._regions_retry_at = 0.0
         self._generation = 0            # counts parses: the cached drawings belong to one of them
@@ -666,8 +657,6 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         super().clear()
         self._outline_key = None
         self._outline_lines = []
-        self._edges_key = None
-        self._edges = ([], [])
         self._drawn = False
 
     # -- drawing ----------------------------------------------------------------------
@@ -691,13 +680,7 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         marked = {region["code"] for region in self.items}
         markers = [*flagged.markers,
                    *self._region_markers(view, marked, {(marker.x, marker.y) for marker in flagged.markers})]
-        edges_key = (outline_key, tuple(region["id"] for region in self.items))
-        if edges_key != self._edges_key:
-            self._edges = coloured_edges(self.items, view, self._outline_lines)
-            self._edges_key = edges_key
-        layers, outlines = self._edges
-        return LayerRender(outlines, OUTLINE_COLOR, markers=markers, bg_cells=flagged.bg_cells,
-                           line_layers=layers)
+        return LayerRender(self._outline_lines, OUTLINE_COLOR, markers=markers, bg_cells=flagged.bg_cells)
 
     def _floods_current(self) -> bool:
         return self.floods_time is not None and time.time() - self.floods_time <= self.stale_after_seconds

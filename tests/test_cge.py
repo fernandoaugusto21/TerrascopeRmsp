@@ -113,34 +113,24 @@ def test_regions_in_a_state_are_coloured_and_marked_the_rest_only_outlined(layer
     render = layer.build(CITY)
     assert any(line.strip("⠀ ") for line in render.lines)    # every outline
     assert {marker.item["code"] for marker in render.markers} == {"LA", "SE"}
-    land = config.CFG["map"]["land_color"]
-    colours = set(render.bg_cells.values())   # the insides, tinted
-    assert {cge.inmet.tint(cge.STATES[state][0], land) for state in ("alerta", "atencao")} <= colours
-    assert [colour for _lines, colour in render.line_layers] == [cge.STATES["atencao"][0], cge.STATES["alerta"][0]]
+    colours = set(render.bg_cells.values())   # this far out, a region is all edge cells
+    assert {cge.STATES[state][0] for state in ("alerta", "atencao")} <= colours
     layer.select(next(marker.item for marker in render.markers if marker.item["code"] == "SE"))
     rows = dict(layer.info_rows())
     assert rows["STATE"] == "alert" and rows["SOURCE"] == "CGE"
 
 
-def _dots(lines) -> set[tuple[int, int]]:
-    return {(x, y) for y, line in enumerate(lines) for x, char in enumerate(line) if char not in "\u2800 "}
-
-
-def test_the_edge_of_a_region_in_a_state_is_braille_in_its_colour(layer):
-    # Rmsp#5: no full-colour edge cells covering the outlines and the names.
+def test_the_edge_of_a_region_in_a_state_is_cells_in_its_colour(layer):
+    # #13: back to full-colour edge cells, as the INMET warnings; no braille edges.
     _write({"SE": "alerta", "LA": "atencao"})
     layer.reload()
     render = layer.build(ZOOMED)
-    state_colours = {cge.STATES[state][0] for state in ("alerta", "atencao")}
-    assert not state_colours & set(render.bg_cells.values())           # no edge cells in the colour
-    by_colour = {colour: _dots(lines) for lines, colour in render.line_layers}
-    assert set(by_colour) <= state_colours and by_colour[cge.STATES["alerta"][0]]
-    grey = _dots(render.lines)
-    for cells in by_colour.values():
-        assert not cells & grey                                          # an edge cell is in one colour
-    # The alert edge runs along Sé's outline: every cell of that outline is in the edge.
-    se = next(region for region in layer.items if region["code"] == "SE")
-    assert _dots(cge.draw_outlines(se["rings"], ZOOMED)) <= by_colour[cge.STATES["alerta"][0]]
+    colours = set(render.bg_cells.values())
+    land = config.CFG["map"]["land_color"]
+    for state in ("alerta", "atencao"):
+        assert cge.STATES[state][0] in colours                          # the edge
+        assert cge.inmet.tint(cge.STATES[state][0], land) in colours    # the inside, tinted
+    assert not render.line_layers
 
 
 def test_a_region_over_the_whole_view_keeps_its_state_colour(layer):
@@ -326,12 +316,12 @@ def test_an_older_core_gets_geosampa_in_the_tab_line(monkeypatch):
     assert tabs.grande_sp_tabs()[0]["attribution"].endswith("GeoSampa (CC BY-SA 4.0)")
 
 
-def test_the_cge_layer_asks_the_inmet_warnings_for_braille_edges_on_its_tab():
-    # BrCore#9: on GRANDE SP the full-colour edge cells covered the names.
+def test_the_inmet_warnings_keep_their_edge_cells_on_grande_sp():
+    # #13: the braille edges asked for on GRANDE SP (BrCore#9) looked odd; the cells are back.
     from terrascope_br_core.sources import inmet
     from terrascope_rmsp import tabs
 
-    assert tabs.grande_sp_tabs()[0]["name"] in inmet.BRAILLE_EDGE_TABS
+    assert tabs.grande_sp_tabs()[0]["name"] not in getattr(inmet, "BRAILLE_EDGE_TABS", set())
 
 
 def test_loading_the_tab_does_not_build_the_core_tab_list():
