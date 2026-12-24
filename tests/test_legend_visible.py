@@ -107,4 +107,4 @@ def _blank_png() -> bytes:
 def test_the_radar_key_is_the_colour_bar_in_dbz():
     key = radar.RadarLayer().legend_key()
     assert [label for _glyph, _colour, label in key] == ["10", "20", "30", "40", "50+ dBZ"]
-    assert [colour for _glyph, colour, _label in key] == [radar.PALETTE_HEX[index] for index in (0, 10, 20, 30, 40)]
+    assert [colour for _glyph, colour, _label in key] == [radar.display_colour(band) for band in (1, 11, 21, 31, 41)]
