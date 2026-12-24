@@ -13,7 +13,7 @@ import json
 import time
 from datetime import datetime, timezone
 
-from terrascope.core.layer import LayerRender, Marker
+from terrascope.api import LayerRender, Marker
 
 from terrascope_rmsp import store
 from terrascope_rmsp._i18n import _

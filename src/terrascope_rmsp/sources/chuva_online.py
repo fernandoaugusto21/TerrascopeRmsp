@@ -40,9 +40,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from terrascope.core import config
-from terrascope.core.layer import LayerRender, Marker, SliderSpec
-from terrascope.core.view import View
+from terrascope.api import LayerRender, Marker, SliderSpec, View, get_path
 
 from terrascope_rmsp import store
 from terrascope_rmsp._i18n import _
@@ -289,9 +287,9 @@ def _loop_settings() -> tuple[bool, float, float]:
     animation settings, read at each use so a command-line flag applies."""
     radar = "layers.weather.radar."
     return (
-        bool(config.get_path(radar + "animate", False)),
-        float(config.get_path(radar + "frame_seconds", 0.6)),
-        float(config.get_path(radar + "frame_hold_last_seconds", 1.8)),
+        bool(get_path(radar + "animate", False)),
+        float(get_path(radar + "frame_seconds", 0.6)),
+        float(get_path(radar + "frame_hold_last_seconds", 1.8)),
     )
 
 class RadarLayer(SourceLayer):

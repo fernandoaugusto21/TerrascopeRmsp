@@ -54,9 +54,7 @@ from email.utils import parsedate_to_datetime
 import numpy as np
 from PIL import Image
 
-from terrascope.core import config
-from terrascope.core.layer import CLICK_RADIUS, LayerRender, Marker, SidebarLine
-from terrascope.core.view import View
+from terrascope.api import CFG, CLICK_RADIUS, LayerRender, Marker, SidebarLine, View, fetching_enabled
 
 from terrascope_rmsp import store
 from terrascope_rmsp._i18n import N_, _, ngettext
@@ -692,8 +690,8 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
                    *self._region_markers(view, marked, {(marker.x, marker.y) for marker in flagged.markers})]
         # As the INMET cells: the fill depends on the land under the view and the map colours.
         mask = self._land_mask
-        colours = (config.CFG["map"]["land_color"], config.CFG["map"]["water_color"],
-                   config.CFG["map"].get("transparent_blend_color"))
+        colours = (CFG["map"]["land_color"], CFG["map"]["water_color"],
+                   CFG["map"].get("transparent_blend_color"))
         fill_key = (outline_key, self.data_time, None if mask is None else hash(mask.tobytes()), colours)
         if fill_key != self._fill_key:
             self._fill = self._fill_cells(view)
@@ -706,8 +704,8 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         drawn after every inside. A region in "watch" is not filled: its grey outline is
         enough, and the map under it stays visible (#21)."""
         land = self._land_cells(view)
-        land_colour = config.CFG["map"]["land_color"]
-        water_colour = config.CFG["map"]["water_color"]
+        land_colour = CFG["map"]["land_color"]
+        water_colour = CFG["map"]["water_color"]
         insides: dict[tuple[int, int], str] = {}
         edges: dict[tuple[int, int], str] = {}
         flagged = [region for region in self.regions if region["state"] != "observacao"]
@@ -852,11 +850,11 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         with self._details_lock:
             details = self._details.get(code)
             due = details is None or time.time() - details["time"] >= STATION_SECONDS
-            if due and code not in self._details_loading and config.FETCH_NEW_DATA_FROM_API:
+            if due and code not in self._details_loading and fetching_enabled():
                 self._details_loading.add(code)
                 threading.Thread(target=self._load_details, args=(code,), name="terrascope-br-cge-region",
                                  daemon=True).start()
-        if details is None and not config.FETCH_NEW_DATA_FROM_API:
+        if details is None and not fetching_enabled():
             return {"station": _("offline"), "forecast": [(_("FORECAST"), _("offline"))]}
         return details or {}
 

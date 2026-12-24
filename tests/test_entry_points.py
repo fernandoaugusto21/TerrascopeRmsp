@@ -1,9 +1,8 @@
 """The package registers its layers, its tab and its weather provider through the core entry points."""
 
-import importlib.metadata
-
 import pytest
 
+from terrascope import testing
 from terrascope.core.registry import build_layers
 
 from terrascope_br_core.net import SourceError
@@ -15,23 +14,8 @@ LAYER_NAMES = {"br_viario", "br_radar", "br_pmsp_cge"}
 CORE_LAYER_NAMES = {"br_global_rain", "br_global_temp", "br_ufs", "br_municipios", "br_inmet_alerts"}
 
 
-def _ours(group, package="terrascope-rmsp"):
-    return [
-        entry_point for entry_point in importlib.metadata.entry_points(group=group)
-        if entry_point.dist is not None and entry_point.dist.metadata["Name"] == package
-    ]
-
-
-def test_layer_entry_points_are_registered():
-    assert {entry_point.name for entry_point in _ours("terrascope.layers")} == LAYER_NAMES
-
-
-def test_tab_entry_point_is_registered():
-    assert [entry_point.name for entry_point in _ours("terrascope.tabs")] == ["grande_sp"]
-
-
-def test_weather_provider_entry_point_is_registered():
-    assert [entry_point.name for entry_point in _ours("terrascope.weather_providers")] == ["rmsp"]
+def test_the_package_registers_its_layers_tab_and_weather_provider():
+    testing.check_entry_points("terrascope-rmsp", layers=LAYER_NAMES, tabs=["grande_sp"], weather_providers=["rmsp"])
 
 
 def test_the_grande_sp_tab_lists_its_layers_and_the_common_ones_and_zooms_to_4096():
@@ -44,18 +28,10 @@ def test_the_grande_sp_tab_lists_its_layers_and_the_common_ones_and_zooms_to_409
     assert -24.1 < view["lat"] < -23.1 and -47.2 < view["lon"] < -45.7   # inside the RMSP box
 
 
-def test_the_core_accepts_the_tab():
-    from terrascope.core import config, plugins
-
-    assert set(grande_sp_tabs()[0]) <= set(plugins.TAB_KEYS)
-    assert grande_sp_tabs()[0]["zoom_max"] <= config.TAB_ZOOM_MAX_LIMIT
-
-
-def test_tab_attribution_credits_every_source():
-    attribution = grande_sp_tabs()[0]["attribution"]
-    for layer in (ibge.StateOutlinesLayer, ibge.MunicipalityOutlinesLayer, inmet.InmetAlertsLayer,
-                  chuva_online.RadarLayer, cge.CgeAlertsLayer, roads.RoadsLayer):
-        assert layer.credit in attribution
+def test_the_core_accepts_the_tab_and_its_line_credits_every_source():
+    testing.check_tab(grande_sp_tabs()[0], (ibge.StateOutlinesLayer, ibge.MunicipalityOutlinesLayer,
+                                           inmet.InmetAlertsLayer, chuva_online.RadarLayer, cge.CgeAlertsLayer,
+                                           roads.RoadsLayer))
 
 
 def test_rain_and_temperature_are_drawn_under_the_iag_radar():
@@ -82,15 +58,5 @@ def test_sp_aguas_is_inactive_and_asks_nothing(monkeypatch):
 
 
 def test_every_layer_key_is_accepted_by_the_core():
-    """The core skips a plugin layer whose key the app reserves or another layer uses
-    (TerrascopeBrCore's layers included)."""
-    from terrascope.core import plugins
-
-    reserved = plugins.reserved_toggle_keys()
-    taken: dict[str, str] = {}
-    for entry_point in [*_ours("terrascope.layers", "terrascope-br-core"), *_ours("terrascope.layers")]:
-        layer = entry_point.load()
-        problem = plugins.toggle_key_problem(layer.toggle_key, taken, reserved)
-        assert problem is None, f"{entry_point.name}: {problem}"
-        if layer.toggle_key:
-            taken[layer.toggle_key.lower()] = entry_point.name
+    """TerrascopeBrCore's layers are checked first: their keys count as taken."""
+    testing.check_toggle_keys("terrascope-br-core", "terrascope-rmsp")

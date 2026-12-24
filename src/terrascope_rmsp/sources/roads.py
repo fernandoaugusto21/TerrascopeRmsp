@@ -24,8 +24,7 @@ import json
 
 import numpy as np
 
-from terrascope.core.layer import LayerRender, Marker, SidebarLine
-from terrascope.core.view import BRAILLE_BIT_WEIGHTS, View
+from terrascope.api import BRAILLE_BIT_WEIGHTS, LayerRender, Marker, SidebarLine, View
 
 from terrascope_rmsp import roads_format, store
 from terrascope_rmsp._i18n import N_, _

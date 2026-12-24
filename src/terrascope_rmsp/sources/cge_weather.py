@@ -19,8 +19,7 @@ import html
 import re
 from datetime import datetime
 
-from terrascope.layers.weather.city_weather import WeatherFetchError
-from terrascope.layers.weather.providers import WeatherProvider, WeatherReading
+from terrascope.api import WeatherFetchError, WeatherProvider, WeatherReading
 
 from terrascope_br_core.sources.weather_providers import (
     SAO_PAULO,
