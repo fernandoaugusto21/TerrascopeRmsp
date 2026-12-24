@@ -146,8 +146,8 @@ msgid "forecast unavailable"
 msgstr "previsão indisponível"
 
 #: src/terrascope_rmsp/sources/cge.py:521
-msgid "CGE flood risk, São Paulo city"
-msgstr "alagamentos do CGE, cidade de São Paulo"
+msgid "CGE-PMSP monitoring"
+msgstr "Monitoramento CGE-PMSP"
 
 #: src/terrascope_rmsp/sources/cge.py:522
 msgid "CGE REGION"
@@ -226,8 +226,8 @@ msgid "unavailable"
 msgstr "indisponível"
 
 #: src/terrascope_rmsp/sources/chuva_online.py:253
-msgid "Chuva Online radar, 36 km"
-msgstr "radar Chuva Online, 36 km"
+msgid "ChuvaOnline IAG-USP (36km)"
+msgstr "ChuvaOnline IAG-USP (36km)"
 
 #: src/terrascope_rmsp/sources/chuva_online.py:254
 #: src/terrascope_rmsp/sources/chuva_online.py:393

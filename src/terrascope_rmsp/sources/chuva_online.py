@@ -284,7 +284,7 @@ class RadarLayer(SourceLayer):
     name = "br_radar"
     toggle_key = "t"
     switch_action = SWITCH_ACTION
-    source_name = _("Chuva Online radar, 36 km")
+    source_name = _("ChuvaOnline IAG-USP (36km)")   # the product and its source (#29)
     info_title = _("RADAR")
     credit = "IAG-USP"
     refresh_seconds = 600
