@@ -146,14 +146,12 @@ def test_a_region_over_the_whole_view_keeps_its_state_colour(layer):
         cge.inmet.tint(cge.STATES["alerta"][0], config.CFG["map"]["land_color"], cge.FILL_STRENGTH)}
 
 
-def test_a_quiet_day_has_outlines_and_every_region_in_the_watch_grey(layer):
-    # #15: every subprefeitura is filled with its CGE colour, "watch" (grey) included.
+def test_a_quiet_day_has_outlines_and_no_colour(layer):
+    # #21: a region in "watch" is not filled, so on a quiet day the map under the city shows.
     _write({})
     layer.reload()
     render = layer.render(CITY)
-    assert render.lines and not render.markers
-    grey = cge.inmet.tint(cge.STATES["observacao"][0], config.CFG["map"]["land_color"], cge.FILL_STRENGTH)
-    assert set(render.bg_cells.values()) == {grey}
+    assert render.lines and not render.markers and not render.bg_cells
     assert len(layer.legend_lines()) == 2 and layer.legend_lines()[1].legend_items
 
 
@@ -576,12 +574,13 @@ def test_the_layer_is_drawn_after_the_city_outlines_and_before_the_radar():
     assert ibge.MunicipalityOutlinesLayer.name < cge.CgeAlertsLayer.name < chuva_online.RadarLayer.name
 
 
-def test_every_region_is_filled_and_the_cge_state_is_stronger_than_the_inmet_tint(layer):
-    # #15: the regions in "watch" are filled too, and a state reads over an INMET
-    # warning of the same colour.
+def test_only_regions_in_a_state_are_filled_and_the_cge_state_is_stronger_than_the_inmet_tint(layer):
+    # #15: a region in a state is filled; #21: the regions in "watch" are not. A state
+    # reads over an INMET warning of the same colour.
     _write({"SE": "alerta"})
     layer.reload()
     land = config.CFG["map"]["land_color"]
     colours = set(layer.build(ZOOMED).bg_cells.values())
-    assert cge.inmet.tint(cge.STATES["observacao"][0], land, cge.FILL_STRENGTH) in colours
+    alert = cge.STATES["alerta"][0]
+    assert colours == {alert, cge.inmet.tint(alert, land, cge.FILL_STRENGTH)}
     assert cge.FILL_STRENGTH > cge.inmet.TINT_STRENGTH
