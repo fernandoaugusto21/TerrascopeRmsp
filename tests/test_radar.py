@@ -111,14 +111,26 @@ def test_even_halves_are_a_background_and_uneven_ones_a_half_block():
     render = radar.radar_render(levels, View(*radar_box_view()))
     assert not render.bg_cells
     [marker] = render.markers
-    assert marker.glyph == radar.HALF_BLOCK_UPPER and marker.color == radar.PALETTE_HEX[39]
+    assert marker.glyph == radar.HALF_BLOCK_UPPER and marker.color == radar.display_colour(40)
     assert marker.bg_color is None                        # the dry half shows the map
     levels[:, :] = 40
     render = radar.radar_render(levels, View(*radar_box_view()))
-    assert render.bg_cells == {(0, 0): radar.PALETTE_HEX[39]} and not render.markers
+    assert render.bg_cells == {(0, 0): radar.display_colour(40)} and not render.markers
     levels[10:, :] = 12
     [marker] = radar.radar_render(levels, View(*radar_box_view())).markers
-    assert (marker.color, marker.bg_color) == (radar.PALETTE_HEX[39], radar.PALETTE_HEX[11])
+    assert (marker.color, marker.bg_color) == (radar.display_colour(40), radar.display_colour(12))
+
+
+def test_bands_of_one_5_dbz_step_share_one_colour_and_make_a_background():
+    # #30: one colour per step keeps the radar's colour pairs few (dark dots came from running out).
+    assert len({radar.display_colour(band) for band in range(1, 51)}) == 10
+    assert radar.display_colour(1) == radar.display_colour(5) == radar.PALETTE_HEX[2]
+    assert radar.display_colour(6) != radar.display_colour(5)
+    levels = np.zeros((20, 20), dtype=np.uint8)
+    levels[:10, :] = 41
+    levels[10:, :] = 44                                  # another band, the same step
+    render = radar.radar_render(levels, View(*radar_box_view()))
+    assert render.bg_cells == {(0, 0): radar.display_colour(41)} and not render.markers
 
 
 def test_the_frame_has_twice_the_rows_of_detail():

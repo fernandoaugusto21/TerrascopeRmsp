@@ -91,6 +91,19 @@ PALETTE = (
     (255, 0, 139), (255, 28, 151), (255, 56, 164), (255, 85, 177), (255, 113, 190),
 )
 PALETTE_HEX = tuple(f"#{r:02x}{g:02x}{b:02x}" for r, g, b in PALETTE)
+# The map draws one colour per COLOUR_STEP bands (5 dBZ): the palette colour in the middle of the step
+# (#30). With all 50, the radar's colours times the map backgrounds under its half blocks ran the
+# terminal out of colour pairs (256 on Windows): cells then got the closest pair, often on a black
+# background, which showed as dark dots inside the rain. Measured on ten frames of 2026-12-24 at the
+# GRANDE SP home view: 31 colours and 46 two-colour half blocks with every band, 8 and 18 with steps.
+COLOUR_STEP = 5
+
+
+def display_colour(band: int) -> str:
+    """The colour drawn for a band (1 = 10-11 dBZ ... 50): the palette colour in the middle of its
+    COLOUR_STEP-band step, so 10-15 dBZ share one blue, 15-20 dBZ the next."""
+    first = (band - 1) // COLOUR_STEP * COLOUR_STEP
+    return PALETTE_HEX[min(first + COLOUR_STEP // 2, len(PALETTE_HEX) - 1)]
 _PALETTE_CODES = np.array([(r << 16) | (g << 8) | b for r, g, b in PALETTE], dtype=np.int64)
 _PALETTE_ORDER = np.argsort(_PALETTE_CODES)
 # Each half terminal cell is read from SUPERSAMPLE x SUPERSAMPLE points of the frame, as the
@@ -178,26 +191,27 @@ def half_cell_levels(levels: np.ndarray, view: View, supersample: int = SUPERSAM
 
 
 def radar_render(levels: np.ndarray, view: View) -> LayerRender:
-    """The frame on the view: a cell whose two halves have the same band is a background
-    colour (outlines and names stay drawn over it); a cell whose halves differ is a half
-    block, top band as the glyph's colour and bottom band as its background (or the map's,
-    when that half is dry)."""
+    """The frame on the view: a cell whose two halves have the same colour (see display_colour)
+    is a background colour (outlines and names stay drawn over it); a cell whose halves differ
+    is a half block, top colour as the glyph's and bottom colour as its background (or the
+    map's, when that half is dry)."""
     halves = half_cell_levels(levels, view)
     top, bottom = halves[0::2], halves[1::2]
     bg_cells: dict[tuple[int, int], str] = {}
     markers: list[Marker] = []
     for y, x in zip(*np.nonzero((top > 0) | (bottom > 0))):
         high, low = int(top[y, x]), int(bottom[y, x])
+        upper = display_colour(high) if high else None
+        lower = display_colour(low) if low else None
         x, y = int(x), int(y)
-        if high == low:
-            bg_cells[(x, y)] = PALETTE_HEX[high - 1]
-        elif high and low:
-            markers.append(Marker(x=x, y=y, color=PALETTE_HEX[high - 1], bg_color=PALETTE_HEX[low - 1],
-                                  glyph=HALF_BLOCK_UPPER))
-        elif high:
-            markers.append(Marker(x=x, y=y, color=PALETTE_HEX[high - 1], glyph=HALF_BLOCK_UPPER))
+        if upper == lower:
+            bg_cells[(x, y)] = upper
+        elif upper and lower:
+            markers.append(Marker(x=x, y=y, color=upper, bg_color=lower, glyph=HALF_BLOCK_UPPER))
+        elif upper:
+            markers.append(Marker(x=x, y=y, color=upper, glyph=HALF_BLOCK_UPPER))
         else:
-            markers.append(Marker(x=x, y=y, color=PALETTE_HEX[low - 1], glyph=HALF_BLOCK_LOWER))
+            markers.append(Marker(x=x, y=y, color=lower, glyph=HALF_BLOCK_LOWER))
     return LayerRender(None, "#000000", markers=markers, bg_cells=bg_cells)
 
 
@@ -511,6 +525,7 @@ class RadarLayer(SourceLayer):
         return radar_render(arrays[2], view)
 
     def legend_key(self):
-        # The key is the frame's own colour bar in dBZ: band k (k-th colour of PALETTE) is 10 + k - 1 dBZ,
-        # so the swatch of 10 dBZ is PALETTE_HEX[0] and that of 50 dBZ PALETTE_HEX[40].
-        return key(*((PALETTE_HEX[dbz - 10], f"{dbz}+ dBZ" if dbz == DBZ_KEY[-1] else str(dbz)) for dbz in DBZ_KEY))
+        # The key is the frame's colour bar in dBZ, in the colours the map draws: band k (k-th colour
+        # of PALETTE) is 10 + k - 1 dBZ, so the swatch of 10 dBZ is the colour of band 1's step.
+        return key(*((display_colour(dbz - 9), f"{dbz}+ dBZ" if dbz == DBZ_KEY[-1] else str(dbz))
+                     for dbz in DBZ_KEY))
