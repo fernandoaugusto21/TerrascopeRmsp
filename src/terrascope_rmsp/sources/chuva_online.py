@@ -5,9 +5,15 @@ The site serves its last ten frames as ten PNG files, loop 1 (oldest) to loop 10
 (newest). Two checks on 2026-11-14 showed the same frames two files further on, so
 the ten files are a window that moves forward as new frames come. The source has
 no archive: a frame can only be asked for through its file, and only while the
-file still holds it. So the history is the frames this app has seen. Each frame
-is kept under the Last-Modified of its file, and the frames of the last hour stay
-in the cache.
+file still holds it. So the history is the frames this app has seen, and the
+frames of the last hour stay in the cache.
+A frame is known by its content (a hash), not by its file or its Last-Modified: on
+each update the site rewrites all ten files within a few seconds, so their
+Last-Modified says when the files were written, not when the radar scanned, and the
+same frame comes back in another file (#16). The newest file's frame is dated by its
+Last-Modified; the radar makes a frame every FRAME_STEP_SECONDS, so the frame of
+file k is dated (10 - k) steps before it. Those dates are estimates, marked "~" on
+the slider, and within one fetch the frames always keep the order of their files.
 The slider steps through them as the core's radar slider does, and the loop
 follows the core's radar animation settings (layers.weather.radar.animate,
 frame_seconds, frame_hold_last_seconds).
@@ -23,6 +29,7 @@ site last updated, so old rain is never shown as current."""
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import time
@@ -50,7 +57,10 @@ SLOTS = 10  # the site's loop files, 1 to 10
 # Frames seen within the last hour are kept for the slider, at most MAX_FRAMES.
 HISTORY_SECONDS = 60 * 60
 MAX_FRAMES = 30
-MANIFEST_VERSION = 2
+# The radar makes a frame every 3 minutes: the time labels of the ten files read
+# 13:33, 13:36, ... 14:00 UTC on 2026-12-24, all ten files written at 14:06:12-15.
+FRAME_STEP_SECONDS = 180
+MANIFEST_VERSION = 3
 # Decoded frames held in memory: the one shown and its neighbours in the loop.
 DECODED_FRAMES = 3
 # Bounding box of the image (lon/lat), as in the site's chuvaonline_animacao_36km.js.
@@ -299,25 +309,37 @@ class RadarLayer(SourceLayer):
         super()._flip()
         _save_shown(self.shown)
 
-    def _manifest(self) -> tuple[dict[int, int], list[int]]:
-        """(slot -> Last-Modified of the file last seen there, frame times kept,
-        oldest first). Empty when the file is missing, of another version or damaged."""
+    def _manifest(self) -> dict:
+        """The cache's record: "slots" (slot -> Last-Modified of the file last seen there),
+        "slot_ids" (slot -> content hash of that file), "frames" (frame times kept, oldest
+        first), "ids" (frame time -> content hash) and "estimated" (frame times that are
+        estimates). Empty when the file is missing, of another version or damaged."""
+        empty = {"slots": {}, "slot_ids": {}, "frames": [], "ids": {}, "estimated": set()}
         data = store.read_bytes(self.stamp_file())
         if not data:
-            return {}, []
+            return empty
         try:
             manifest = json.loads(data.decode("utf-8"))
             if not isinstance(manifest, dict) or manifest.get("version") != MANIFEST_VERSION:
-                return {}, []
-            slots = {int(slot): int(epoch) for slot, epoch in manifest.get("slots", {}).items()}
-            frames = sorted({int(epoch) for epoch in manifest.get("frames", [])})
+                return empty
+            return {
+                "slots": {int(slot): int(epoch) for slot, epoch in manifest.get("slots", {}).items()},
+                "slot_ids": {int(slot): str(digest) for slot, digest in manifest.get("slot_ids", {}).items()},
+                "frames": sorted({int(epoch) for epoch in manifest.get("frames", [])}),
+                "ids": {int(epoch): str(digest) for epoch, digest in manifest.get("ids", {}).items()},
+                "estimated": {int(epoch) for epoch in manifest.get("estimated", [])},
+            }
         except (ValueError, TypeError, AttributeError):
-            return {}, []
-        return slots, frames
+            return empty
 
     def fetch(self) -> None:
-        slots, known_frames = self._manifest()
-        frames = set(known_frames)
+        manifest = self._manifest()
+        slots, slot_ids = manifest["slots"], manifest["slot_ids"]
+        frames = set(manifest["frames"])
+        ids = {epoch: digest for epoch, digest in manifest["ids"].items() if epoch in frames}
+        estimated = manifest["estimated"] & frames
+        by_id = {digest: epoch for epoch, digest in ids.items()}  # content hash -> frame time
+        new = []  # (slot, content hash, Last-Modified, body) of frames not seen before
         now = int(time.time())
         failures = []
         downloaded = 0
@@ -344,14 +366,30 @@ class RadarLayer(SourceLayer):
             except Exception as error:  # bad header or not an image
                 failures.append(f"{slot}: {error}")
                 continue
-            store.write_bytes(_frame_file(epoch), body)
+            digest = hashlib.sha256(body).hexdigest()[:16]
             slots[slot] = epoch
-            frames.add(epoch)
+            slot_ids[slot] = digest
+            if digest not in by_id and digest not in {item[1] for item in new}:
+                new.append((slot, digest, epoch, body))
             downloaded += 1
         # Frames that came back unchanged count as success: only a fetch that got no
         # usable frame at all, new or current, is a failure, and keeps the cache as it was.
         if downloaded == 0 and unchanged == 0:
             raise SourceError("; ".join(failures) or "no frame received")
+        for slot, digest, modified, body in sorted(new):
+            # File k holds the frame (SLOTS - k) steps before the newest file's frame.
+            epoch = modified - (SLOTS - slot) * FRAME_STEP_SECONDS
+            below = [by_id[slot_ids[lower]] for lower in range(1, slot) if slot_ids.get(lower) in by_id]
+            if below and epoch <= max(below):
+                epoch = max(below) + 1   # keep the order of the files
+            while epoch in frames:
+                epoch += 1
+            store.write_bytes(_frame_file(epoch), body)
+            frames.add(epoch)
+            ids[epoch] = digest
+            by_id[digest] = epoch
+            if slot != SLOTS:
+                estimated.add(epoch)
         ordered = sorted(frames)
         cutoff = now - HISTORY_SECONDS
         # The newest frame is kept even when it is older than the window, so the legend can say when it was.
@@ -367,12 +405,16 @@ class RadarLayer(SourceLayer):
             "version": MANIFEST_VERSION,
             "fetched": time.time(),
             "slots": {str(slot): epoch for slot, epoch in slots.items()},
+            "slot_ids": {str(slot): digest for slot, digest in slot_ids.items()},
             "frames": kept,
+            "ids": {str(epoch): ids[epoch] for epoch in kept if epoch in ids},
+            "estimated": [epoch for epoch in kept if epoch in estimated],
         }).encode("utf-8"))
 
     def parse(self):
-        _slots, frames = self._manifest()
-        items = [{"time": epoch, "file": _frame_file(epoch)} for epoch in frames]
+        manifest = self._manifest()
+        items = [{"time": epoch, "file": _frame_file(epoch), "estimated": epoch in manifest["estimated"]}
+                 for epoch in manifest["frames"]]
         items = [item for item in items if item["file"].exists()]
         if not items:
             return [], None
@@ -418,6 +460,8 @@ class RadarLayer(SourceLayer):
         index = self._shown_index()
         minutes = round((self.items[index]["time"] - self.items[newest]["time"]) / 60)
         caption = _("LIVE") if index == newest else f"{minutes:+d}m"
+        if index != newest and self.items[index].get("estimated"):
+            caption = "~" + caption   # a time estimated from the file's place in the loop
         if _PLAY_BUTTON:
             return SliderSpec(_("RADAR"), len(self.items), index, caption, marker=newest, wide=True,
                               playing=self._is_playing() and self._pin is None)

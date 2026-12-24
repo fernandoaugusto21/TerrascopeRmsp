@@ -60,6 +60,9 @@ radar animation settings: `--radar-animate` turns it on, and `frame_seconds` / `
 `layers.weather.radar` in the config file set the timing. With a core whose slider has a play button, the ▶ after the
 slider's caption (or the space key) plays the loop from the oldest frame and ■ pauses it on the frame shown.
 The history starts with the ten frames of the first fetch (about 30 minutes) and grows with each fetch.
+A frame is known by its content: the site rewrites all ten files on each update, so a frame that moves to another
+file is kept once. The newest file's frame is dated by its `Last-Modified`, and each older file one radar step
+(3 minutes) before the next; those estimated times show with a `~` on the slider (`~-9m`).
 
 The legend line has an `on | off` switch (key T does the same). Off, the radar draws nothing, fetches nothing
 and has no slider. The choice is kept between runs in `br/radar.json` in the Terrascope config folder (`terrascope

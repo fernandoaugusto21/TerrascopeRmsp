@@ -62,6 +62,10 @@ liga, e `frame_seconds` / `frame_hold_last_seconds` em `layers.weather.radar` no
 tempo. Com um core cujo deslizador tem botão de reprodução, o ▶ depois da legenda do deslizador (ou a tecla Espaço) toca
 a animação a partir do quadro mais antigo, e o ■ a pausa no quadro mostrado.
 O histórico começa com os dez quadros da primeira busca (cerca de 30 minutos) e cresce a cada busca.
+Um quadro é reconhecido pelo conteúdo: o site regrava os dez arquivos a cada atualização, então um quadro que passa
+para outro arquivo é guardado uma vez só. O quadro do arquivo mais novo leva o `Last-Modified` dele, e cada arquivo
+anterior fica um passo do radar (3 minutos) antes do seguinte; esses horários estimados aparecem com `~` no
+deslizador (`~-9m`).
 
 A linha do radar na legenda tem a chave `ligado | desligado` (a tecla T faz o mesmo). Desligado, o radar não desenha
 nada, não busca nada e não tem deslizador. A escolha fica guardada entre as execuções em `br/radar.json` na pasta de
