@@ -152,7 +152,20 @@ def test_a_quiet_day_has_outlines_and_no_colour(layer):
     layer.reload()
     render = layer.render(CITY)
     assert render.lines and not render.markers and not render.bg_cells
-    assert len(layer.legend_lines()) == 2 and layer.legend_lines()[1].legend_items
+    lines = layer.legend_lines()
+    assert len(lines) == 3 and lines[1].legend_items and lines[2].legend_items
+
+
+def test_the_key_has_the_states_on_one_line_and_the_flood_points_on_another(layer):
+    # #28: the two groups never share a row.
+    _write({})
+    layer.reload()
+    layer.render(CITY)
+    title, states, floods = layer.legend_lines()
+    assert [label for _glyph, _colour, label in states.legend_items] == [
+        label for _colour, label in cge.STATES.values()]
+    assert [label for _glyph, _colour, label in floods.legend_items] == ["≈ flood, passable", "≈ flood, impassable"]
+    assert title.text == "CGE-PMSP monitoring" and title.choices
 
 
 def test_old_states_are_not_shown_as_current(layer):

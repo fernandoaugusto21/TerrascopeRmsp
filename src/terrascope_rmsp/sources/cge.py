@@ -531,7 +531,7 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
     # The edge cells of a region in a state get the full colour, as the INMET warnings'
     # (#13: braille edges in the state's colour looked odd next to the grey outlines).
     edge_cells = True
-    source_name = _("CGE flood risk, São Paulo city")
+    source_name = _("CGE-PMSP monitoring")   # it shows more than floods (#27)
     info_title = _("CGE REGION")
     credit = "CGE"   # in the tab's credits; GeoSampa is named by credits() while the outlines show
     refresh_seconds = 300
@@ -800,8 +800,16 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
                    (PASSABLE_COLOR, _("≈ flood, passable")), (IMPASSABLE_COLOR, _("≈ flood, impassable")))
 
     def legend_lines(self) -> list[SidebarLine]:
-        # The base layer's: title with its on/off switch, then the key or what is wrong.
-        return SourceLayer.legend_lines(self)
+        # The base layer's: title with its on/off switch, then the key or what is wrong. The key is
+        # split in two lines (#28): the subprefeituras' states, then the flood points, so the two
+        # groups never share a row.
+        lines = SourceLayer.legend_lines(self)
+        if lines and lines[-1].legend_items:
+            items = lines[-1].legend_items
+            states = len(STATES)
+            lines[-1:] = [SidebarLine(text="", legend_items=items[:states]),
+                          SidebarLine(text="", legend_items=items[states:])]
+        return lines
 
     def info_rows(self) -> list[tuple[str, str]]:
         region = self.selected
