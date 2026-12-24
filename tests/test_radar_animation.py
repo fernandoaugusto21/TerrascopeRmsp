@@ -80,9 +80,16 @@ def site(monkeypatch):
     return FakeSite(monkeypatch)
 
 
-def _loop(now: int, count: int = 10, spacing: int = 180) -> dict[int, tuple[int, bytes]]:
-    """Ten files, oldest first, `spacing` seconds apart, the newest ending at `now`."""
-    return {slot: (now - (count - slot) * spacing, RAIN) for slot in range(1, count + 1)}
+def _rain(frame: int) -> bytes:
+    """The sample frame, made distinct by `frame` after the PNG's end (as each real
+    frame differs by its time label at least)."""
+    return RAIN + frame.to_bytes(8, "big", signed=True)
+
+
+def _loop(now: int, count: int = 10, first: int = 0) -> dict[int, tuple[int, bytes]]:
+    """The files as the site leaves them after an update: frames `first` to
+    `first + count - 1`, oldest first, every file written at `now`."""
+    return {slot: (now, _rain(first + slot - 1)) for slot in range(1, count + 1)}
 
 
 def _publish(frames: list[tuple[int, bytes]]):
@@ -111,8 +118,11 @@ def test_a_fetch_keeps_every_frame_of_the_loop(cache, site):
     layer = radar.RadarLayer()
     layer.fetch()
     layer.reload()
-    assert [item["time"] for item in layer.items] == [epoch for epoch, _png in _loop(now).values()]
+    # One frame per file, a step apart, in the order of the files, though all ten share a Last-Modified (#16).
+    assert [item["time"] for item in layer.items] == [now - (10 - slot) * radar.FRAME_STEP_SECONDS
+                                                      for slot in range(1, 11)]
     assert layer.data_time == now  # the newest file of the loop
+    assert [item["estimated"] for item in layer.items] == [True] * 9 + [False]
     assert site.calls == [(slot, None) for slot in range(1, 11)]  # nothing known yet
 
 
@@ -121,27 +131,71 @@ def test_later_fetches_ask_conditionally_and_add_the_new_frame(cache, site):
     site.slots = _loop(now)
     layer = radar.RadarLayer()
     layer.fetch()
-    site.slots[1] = (now + 60, RAIN)  # file 1 now holds a newer frame; the rest are unchanged
     site.calls.clear()
-    site.downloads = 0
+    layer.fetch()   # nothing changed on the site
+    assert all(ims is not None for _slot, ims in site.calls)  # every known file is asked conditionally
+    assert site.downloads == 10  # the first fetch only: the second got ten 304s
+    step = radar.FRAME_STEP_SECONDS
+    site.slots = _loop(now + step, first=1)  # the window moves one frame: every file is rewritten
     layer.fetch()
     layer.reload()
-    assert all(ims is not None for _slot, ims in site.calls)  # every known file is asked conditionally
-    assert site.downloads == 1  # only the file that changed came back with a body
-    assert len(layer.items) == 11
-    assert layer.data_time == now + 60
+    assert site.downloads == 20
+    times = [item["time"] for item in layer.items]
+    assert times == [now - (10 - frame) * step for frame in range(1, 12)]  # the old frames keep their times
+    assert layer.data_time == now + step
+
+
+def test_a_frame_rewritten_into_another_file_is_kept_once(cache, site):
+    # #16: the site rewrites the ten files on each update, so a frame comes back in
+    # another file with a newer Last-Modified; it is the same frame, under its first time.
+    now = int(time.time())
+    site.slots = _loop(now)
+    layer = radar.RadarLayer()
+    layer.fetch()
+    site.slots = {slot: (now + 5, png) for slot, (_epoch, png) in _loop(now).items()}
+    layer.fetch()
+    layer.reload()
+    assert len(layer.items) == 10
+    assert layer.data_time == now
+
+
+def test_new_frames_after_a_gap_follow_the_order_of_their_files(cache, site):
+    now = int(time.time())
+    step = radar.FRAME_STEP_SECONDS
+    site.slots = _loop(now)
+    layer = radar.RadarLayer()
+    layer.fetch()
+    site.slots = _loop(now + 4 * step, first=4)  # four updates missed
+    layer.fetch()
+    layer.reload()
+    times = [item["time"] for item in layer.items]
+    assert times == sorted(times) and len(set(times)) == len(times) == 14
+    assert layer.data_time == now + 4 * step
+
+
+def test_an_estimated_time_is_marked_on_the_slider(cache, site):
+    now = int(time.time())
+    site.slots = _loop(now)
+    layer = radar.RadarLayer()
+    layer.enabled = True
+    layer.fetch()
+    layer.reload()
+    layer.set_slider(0)
+    assert layer.slider().caption.startswith("~")
+    layer.set_slider(9)
+    assert not layer.slider().caption.startswith("~")
 
 
 def test_frames_older_than_an_hour_are_dropped_and_their_files_removed(cache, site):
     now = int(time.time())
-    site.slots = {1: (now - 2 * 3600, RAIN), 2: (now - 2 * 3600 + 120, RAIN), 3: (now - 600, RAIN)}
+    site.slots = {8: (now - 2 * 3600, _rain(1)), 9: (now - 2 * 3600, _rain(2)), 10: (now - 600, _rain(3))}
     radar.RadarLayer().fetch()
     assert _kept_on_disk() == [f"frame_{now - 600}.png"]
 
 
 def test_the_newest_frame_is_kept_even_when_the_site_is_old(cache, site):
     now = int(time.time())
-    site.slots = {1: (now - 3 * 3600, RAIN), 2: (now - 3 * 3600 + 120, RAIN)}
+    site.slots = {9: (now - 3 * 3600, _rain(1)), 10: (now - 3 * 3600 + 120, _rain(2))}
     radar.RadarLayer().fetch()
     layer = radar.RadarLayer()
     layer.reload()
@@ -156,7 +210,8 @@ def test_the_history_is_capped(cache, site, monkeypatch):
     radar.RadarLayer().fetch()
     layer = radar.RadarLayer()
     layer.reload()
-    assert [item["time"] for item in layer.items] == [now - 2 * 180, now - 180, now]
+    step = radar.FRAME_STEP_SECONDS
+    assert [item["time"] for item in layer.items] == [now - 2 * step, now - step, now]
 
 
 def test_a_failed_fetch_keeps_the_cache_as_it_was(cache, site):
