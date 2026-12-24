@@ -87,7 +87,7 @@ STATES = {
     "alerta": ("#ff3b30", N_("alert")),
 }
 ORDER = tuple(STATES)
-# Every region is filled with its state's colour, "watch" (grey) included, at this share
+# Every region in a state other than "watch" is filled with its colour at this share (#15, #21)
 # over the map: stronger than the INMET tint (inmet.TINT_STRENGTH), so inside the city the
 # CGE state is read over a statewide warning of the same colour (#15).
 FILL_STRENGTH = 0.5
@@ -701,20 +701,21 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         return LayerRender(self._outline_lines, OUTLINE_COLOR, markers=markers, bg_cells=self._fill)
 
     def _fill_cells(self, view: View) -> dict[tuple[int, int], str]:
-        """Every region in its state's colour at FILL_STRENGTH over the land or water under
-        it, the milder states first. A region in a state other than "watch" gets full-colour
-        edge cells, drawn after every inside; the grey outlines part the others."""
+        """Every region in a state other than "watch" in its state's colour at FILL_STRENGTH
+        over the land or water under it, the milder states first, with full-colour edge cells
+        drawn after every inside. A region in "watch" is not filled: its grey outline is
+        enough, and the map under it stays visible (#21)."""
         land = self._land_cells(view)
         land_colour = config.CFG["map"]["land_color"]
         water_colour = config.CFG["map"]["water_color"]
         insides: dict[tuple[int, int], str] = {}
         edges: dict[tuple[int, int], str] = {}
-        for region in sorted(self.regions, key=lambda region: ORDER.index(region["state"])):
+        flagged = [region for region in self.regions if region["state"] != "observacao"]
+        for region in sorted(flagged, key=lambda region: ORDER.index(region["state"])):
             colour = region["color"]
             shades = (inmet.tint(colour, land_colour, FILL_STRENGTH), inmet.tint(colour, water_colour, FILL_STRENGTH))
-            flagged = region["state"] != "observacao"
-            for (x, y), cell in inmet.warning_cells([region], view, land, None, edges=flagged).items():
-                if flagged and cell == colour:
+            for (x, y), cell in inmet.warning_cells([region], view, land, None, edges=True).items():
+                if cell == colour:
                     edges[(x, y)] = colour
                 else:
                     insides[(x, y)] = shades[0] if land is None or land[y, x] else shades[1]
