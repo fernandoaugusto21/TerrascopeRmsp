@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from terrascope.core import config
+from terrascope import testing
 from terrascope.layers.weather.providers import OpenMeteoProvider, WeatherReading, fetch_reading
 from terrascope_br_core import store as core_store
 from terrascope_br_core.net import SourceError
@@ -72,13 +72,13 @@ def _square(code, west, south, east, north):
 
 @pytest.fixture
 def cache(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    testing.patch_core(monkeypatch, cache_dir=tmp_path)
     ibge._parsed.clear()
     wp._found.clear()
     wp._pages.clear()
     wp._refused.clear()
     monkeypatch.delenv(wp.TOKEN_ENV, raising=False)
-    monkeypatch.setattr(config, "USER_CONFIG_DIR", tmp_path / "config", raising=False)
+    testing.patch_core(monkeypatch, config_dir=tmp_path / "config")
     # The station readings of the fixtures are from 21/11/2026 19:00 UTC.
     monkeypatch.setattr(wp, "_now", lambda: datetime(2026, 11, 21, 19, 40, tzinfo=timezone.utc))
     # The outlines below are the only ones: a test that reaches for the real IBGE fails here.

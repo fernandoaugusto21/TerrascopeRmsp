@@ -40,17 +40,12 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from terrascope.core import config
-from terrascope.core.layer import LayerRender, Marker, SliderSpec
-from terrascope.core.view import View
+from terrascope.api import LayerRender, Marker, SliderSpec, View, get_path
 
 from terrascope_rmsp import store
 from terrascope_rmsp._i18n import _
 from terrascope_br_core.base import SourceLayer, key
 from terrascope_br_core.net import SourceError, get
-
-# The core's slider has a play button from the version that added SliderSpec.playing.
-_PLAY_BUTTON = "playing" in getattr(SliderSpec, "__dataclass_fields__", {})
 
 FRAME_URL = "https://www.starnet.iag.usp.br/img_starnet/Radar_USP/pelletron_36km/loop/36km_loop_{index}.png"
 SLOTS = 10  # the site's loop files, 1 to 10
@@ -289,9 +284,9 @@ def _loop_settings() -> tuple[bool, float, float]:
     animation settings, read at each use so a command-line flag applies."""
     radar = "layers.weather.radar."
     return (
-        bool(config.get_path(radar + "animate", False)),
-        float(config.get_path(radar + "frame_seconds", 0.6)),
-        float(config.get_path(radar + "frame_hold_last_seconds", 1.8)),
+        bool(get_path(radar + "animate", False)),
+        float(get_path(radar + "frame_seconds", 0.6)),
+        float(get_path(radar + "frame_hold_last_seconds", 1.8)),
     )
 
 class RadarLayer(SourceLayer):
@@ -301,6 +296,7 @@ class RadarLayer(SourceLayer):
     source_name = _("ChuvaOnline IAG-USP (36km)")   # the product and its source (#29)
     info_title = _("RADAR")
     credit = "IAG-USP"
+    draw_after = ("br_global_rain",)   # the IAG-USP radar covers the global rain (TerrascopeBrCore)
     refresh_seconds = 600
     stale_after_seconds = STALE_SECONDS
     fetch_timeout = 30.0
@@ -319,8 +315,8 @@ class RadarLayer(SourceLayer):
     def is_due(self) -> bool:
         return self.shown and super().is_due()
 
-    def _flip(self) -> None:
-        super()._flip()
+    def toggle_shown(self) -> None:
+        super().toggle_shown()
         _save_shown(self.shown)
 
     def _manifest(self) -> dict:
@@ -476,10 +472,8 @@ class RadarLayer(SourceLayer):
         caption = _("LIVE") if index == newest else f"{minutes:+d}m"
         if index != newest and self.items[index].get("estimated"):
             caption = "~" + caption   # a time estimated from the file's place in the loop
-        if _PLAY_BUTTON:
-            return SliderSpec(_("RADAR"), len(self.items), index, caption, marker=newest, wide=True,
-                              playing=self._is_playing() and self._pin is None)
-        return SliderSpec(_("RADAR"), len(self.items), index, caption, marker=newest, wide=True)
+        return SliderSpec(_("RADAR"), len(self.items), index, caption, marker=newest, wide=True,
+                          playing=self._is_playing() and self._pin is None)
 
     def toggle_slider_play(self) -> None:
         """Play: the loop goes on from the frame shown (from the oldest when LIVE is shown).

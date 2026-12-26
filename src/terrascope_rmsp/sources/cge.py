@@ -54,9 +54,8 @@ from email.utils import parsedate_to_datetime
 import numpy as np
 from PIL import Image
 
-from terrascope.core import config
-from terrascope.core.layer import CLICK_RADIUS, LayerRender, Marker, SidebarLine
-from terrascope.core.view import View
+from terrascope import api
+from terrascope.api import CFG, CLICK_RADIUS, LayerRender, Marker, SidebarLine, View
 
 from terrascope_rmsp import store
 from terrascope_rmsp._i18n import N_, _, ngettext
@@ -428,25 +427,16 @@ def flood_summary(points: list[dict]) -> tuple[int, int, str | None]:
 def _label_point(rings: list) -> tuple[float, float]:
     """A point inside the region for its name and marks (the centre of the biggest
     ring may fall outside a bent region)."""
-    try:
-        from terrascope_br_core.sources.municipalities import interior_point
-        return interior_point([ring.points for ring in rings])
-    except ImportError:   # a core without weather providers: the centre of the biggest ring
-        biggest = max(rings, key=lambda ring: (ring.max_lon - ring.min_lon) * (ring.max_lat - ring.min_lat))
-        centre = biggest.points[:-1].mean(axis=0) if len(biggest.points) > 1 else biggest.points[0]
-        return float(centre[0]), float(centre[1])
+    from terrascope_br_core.sources.municipalities import interior_point
+    return interior_point([ring.points for ring in rings])
 
 
 def _number_text(value: float | None, unit: str) -> str:
-    """12.5, "°C" -> "12,5 °C" in Portuguese (the core's regional format when it has one). The unit
-    follows with a no-break space, so a line break never falls between a number and its unit."""
+    """12.5, "°C" -> "12,5 °C" in Portuguese (the core's regional format). The unit follows with a
+    no-break space, so a line break never falls between a number and its unit."""
     if value is None:
         return ""
-    try:
-        from terrascope.core.i18n import format_number
-    except ImportError:
-        return f"{value:.1f}{NBSP}{unit}"
-    return format_number(value, 1) + NBSP + unit
+    return api.format_number(value, 1) + NBSP + unit
 
 
 def forecast_day_text(day: dict) -> str:
@@ -476,10 +466,7 @@ def region_details(code: str, now: datetime | None = None) -> tuple[str, list[tu
     """(station text, forecast rows) of a region: the reading of its CGE station (temperature, rain since
     the station's last reset, wind), and the CGE forecast of today and tomorrow, which is the same for
     every region (see forecast_rows). A part that cannot be read says why in a few words."""
-    try:
-        from terrascope_rmsp.sources import cge_weather as wp
-    except ImportError:
-        return _("needs a newer Terrascope"), [(_("FORECAST"), _("needs a newer Terrascope"))]
+    from terrascope_rmsp.sources import cge_weather as wp
     now = now or datetime.now(wp.SAO_PAULO_TIME)
     forecast: list[dict] = []
     try:
@@ -534,6 +521,7 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
     source_name = _("CGE-PMSP monitoring")   # it shows more than floods (#27)
     info_title = _("CGE REGION")
     credit = "CGE"   # in the tab's credits; GeoSampa is named by credits() while the outlines show
+    draw_after = ("br_municipios",)   # the CGE edges cover the IBGE city outlines (#14)
     refresh_seconds = 300
     stale_after_seconds = 3600
 
@@ -692,8 +680,8 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
                    *self._region_markers(view, marked, {(marker.x, marker.y) for marker in flagged.markers})]
         # As the INMET cells: the fill depends on the land under the view and the map colours.
         mask = self._land_mask
-        colours = (config.CFG["map"]["land_color"], config.CFG["map"]["water_color"],
-                   config.CFG["map"].get("transparent_blend_color"))
+        colours = (CFG["map"]["land_color"], CFG["map"]["water_color"],
+                   CFG["map"].get("transparent_blend_color"))
         fill_key = (outline_key, self.data_time, None if mask is None else hash(mask.tobytes()), colours)
         if fill_key != self._fill_key:
             self._fill = self._fill_cells(view)
@@ -706,8 +694,8 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         drawn after every inside. A region in "watch" is not filled: its grey outline is
         enough, and the map under it stays visible (#21)."""
         land = self._land_cells(view)
-        land_colour = config.CFG["map"]["land_color"]
-        water_colour = config.CFG["map"]["water_color"]
+        land_colour = CFG["map"]["land_color"]
+        water_colour = CFG["map"]["water_color"]
         insides: dict[tuple[int, int], str] = {}
         edges: dict[tuple[int, int], str] = {}
         flagged = [region for region in self.regions if region["state"] != "observacao"]
@@ -790,8 +778,8 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
             return []
         return [_("GeoSampa (CC BY-SA 4.0), City of São Paulo")]
 
-    def _flip(self) -> None:
-        super()._flip()
+    def toggle_shown(self) -> None:
+        super().toggle_shown()
         self._drawn = False   # set again by the next build() when switched back on
 
     # -- legend and info box ---------------------------------------------------------
@@ -852,11 +840,11 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         with self._details_lock:
             details = self._details.get(code)
             due = details is None or time.time() - details["time"] >= STATION_SECONDS
-            if due and code not in self._details_loading and config.FETCH_NEW_DATA_FROM_API:
+            if due and code not in self._details_loading and api.fetching_enabled():
                 self._details_loading.add(code)
                 threading.Thread(target=self._load_details, args=(code,), name="terrascope-br-cge-region",
                                  daemon=True).start()
-        if details is None and not config.FETCH_NEW_DATA_FROM_API:
+        if details is None and not api.fetching_enabled():
             return {"station": _("offline"), "forecast": [(_("FORECAST"), _("offline"))]}
         return details or {}
 

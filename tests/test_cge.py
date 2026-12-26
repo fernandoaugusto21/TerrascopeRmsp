@@ -13,8 +13,8 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from terrascope.core import config
-from terrascope.core.view import View
+from terrascope import api, testing
+from terrascope.api import View
 from terrascope_rmsp import store
 from terrascope_rmsp.sources import cge
 
@@ -127,7 +127,7 @@ def test_the_edge_of_a_region_in_a_state_is_cells_in_its_colour(layer):
     layer.reload()
     render = layer.build(ZOOMED)
     colours = set(render.bg_cells.values())
-    land = config.CFG["map"]["land_color"]
+    land = api.CFG["map"]["land_color"]
     for state in ("alerta", "atencao"):
         assert cge.STATES[state][0] in colours                          # the edge
         assert cge.inmet.tint(cge.STATES[state][0], land, cge.FILL_STRENGTH) in colours   # the inside
@@ -144,7 +144,7 @@ def test_a_region_over_the_whole_view_keeps_its_state_colour(layer):
     cells = layer.build(view).bg_cells
     assert len(cells) == 12 * 4, "the view must lie inside the region for this test"
     assert set(cells.values()) == {
-        cge.inmet.tint(cge.STATES["alerta"][0], config.CFG["map"]["land_color"], cge.FILL_STRENGTH)}
+        cge.inmet.tint(cge.STATES["alerta"][0], api.CFG["map"]["land_color"], cge.FILL_STRENGTH)}
 
 
 def test_a_quiet_day_has_outlines_and_no_colour(layer):
@@ -185,7 +185,7 @@ def test_nothing_is_drawn_far_out_or_away_from_the_city(layer):
 
 
 def test_fetch_reads_the_page_the_image_and_the_outlines_once(layer, monkeypatch):
-    monkeypatch.setattr(config, "FETCH_NEW_DATA_FROM_API", True)
+    testing.patch_core(monkeypatch, fetching=True)
     asked = []
 
     def fake_get(url, timeout, min_gap=1.0, if_modified_since=None):
@@ -208,10 +208,7 @@ def test_fetch_reads_the_page_the_image_and_the_outlines_once(layer, monkeypatch
 
 
 def test_the_layer_is_switched_on_its_legend_line(layer):
-    from terrascope.core import plugins
-
-    assert layer.toggle_key == ""   # every letter is taken
-    assert plugins.toggle_key_problem(layer.toggle_key, {}, plugins.reserved_toggle_keys()) is None
+    assert layer.toggle_key == ""   # every letter is taken (test_entry_points checks the core takes it)
     _write({"SE": "alerta"})
     layer.reload()
     title = layer.legend_lines()[0]
@@ -324,12 +321,13 @@ def test_geosampa_and_its_licence_are_named_while_the_outlines_show(layer):
     assert layer.credits() == []
 
 
-def test_an_older_core_gets_geosampa_in_the_tab_line(monkeypatch):
-    from terrascope_rmsp import tabs
-
-    assert "GeoSampa" not in tabs.grande_sp_tabs()[0]["attribution"]
-    monkeypatch.setattr(tabs, "_core_names_layer_credits", lambda: False)
-    assert tabs.grande_sp_tabs()[0]["attribution"].endswith("GeoSampa (CC BY-SA 4.0)")
+def test_geosampa_is_named_by_the_layer_not_by_the_tab(layer):
+    """The tab line lists CGE (Layer.credit); GeoSampa's licence comes with the outlines (credits())."""
+    assert layer.credit == "CGE"
+    _write({})
+    layer.reload()
+    layer.build(CITY)
+    assert [text.split(" ")[0] for text in layer.credits()] == ["GeoSampa"]
 
 
 def test_the_inmet_warnings_keep_their_edge_cells_on_grande_sp():
@@ -593,7 +591,7 @@ def test_only_regions_in_a_state_are_filled_and_the_cge_state_is_stronger_than_t
     # reads over an INMET warning of the same colour.
     _write({"SE": "alerta"})
     layer.reload()
-    land = config.CFG["map"]["land_color"]
+    land = api.CFG["map"]["land_color"]
     colours = set(layer.build(ZOOMED).bg_cells.values())
     alert = cge.STATES["alerta"][0]
     assert colours == {alert, cge.inmet.tint(alert, land, cge.FILL_STRENGTH)}
@@ -723,11 +721,3 @@ def test_a_new_parse_draws_the_cells_again(layer):
     layer._cells_key = "old"
     layer.parse()
     assert layer._generation == generation + 1 and layer._cells_key is None
-
-
-def test_without_the_brasil_plugin_a_name_goes_at_the_centre_of_the_biggest_ring(monkeypatch):
-    monkeypatch.setitem(sys.modules, "terrascope_br_core.sources.municipalities", None)
-    small = cge.Ring([[10.0, 10.0], [11.0, 10.0], [11.0, 11.0], [10.0, 10.0]])
-    big = cge.Ring([[0.0, 0.0], [4.0, 0.0], [4.0, 2.0], [0.0, 2.0], [0.0, 0.0]])
-    assert cge._label_point([small, big]) == (2.0, 1.0)
-    assert cge._label_point([cge.Ring([[3.0, 4.0], [3.0, 4.0]])]) == (3.0, 4.0)

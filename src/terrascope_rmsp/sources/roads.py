@@ -24,8 +24,7 @@ import json
 
 import numpy as np
 
-from terrascope.core.layer import LayerRender, Marker, SidebarLine
-from terrascope.core.view import BRAILLE_BIT_WEIGHTS, View
+from terrascope.api import BRAILLE_BIT_WEIGHTS, LayerRender, SidebarLine, View
 
 from terrascope_rmsp import roads_format, store
 from terrascope_rmsp._i18n import N_, _
@@ -33,9 +32,6 @@ from terrascope_br_core.base import SourceLayer, key
 from terrascope_br_core.geo import view_key
 from terrascope_br_core.net import SourceError, get
 from terrascope_rmsp.roads_format import RoadFile
-
-# The core draws several line colours per layer from the version that added LayerRender.line_layers.
-_LINE_LAYERS = "line_layers" in getattr(LayerRender, "__dataclass_fields__", {})
 
 REPO = "fernandoaugusto21/TerrascopeRmsp"
 # The road file was published by TerrascopeBr (called terrascope-br until 23/12/2026) before
@@ -235,20 +231,14 @@ class RoadsLayer(SourceLayer):
 
     def _render_for(self, view: View) -> LayerRender:
         names, chosen, owner = self._cells_for(view)
-        if _LINE_LAYERS:
-            # One set of braille lines per class, each in its colour, drawn in this layer's
-            # turn: the IBGE outlines (listed after this layer in the tab) cover them.
-            layers = []
-            for rank, name in enumerate(names):
-                cells = np.where(owner == rank, 0x2800 + chosen, 0x2800)
-                if (owner == rank).any():
-                    layers.append((["".join(map(chr, row)) for row in cells.tolist()], COLOURS[name]))
-            return LayerRender(None, COLOURS["residential"], line_layers=layers)
-        # An older core draws a layer's lines in one colour, and markers after every layer's
-        # lines: one marker per cell, so the roads sit above the IBGE outlines there.
-        markers = [Marker(x=int(x), y=int(y), color=COLOURS[names[owner[y, x]]], glyph=chr(0x2800 + int(chosen[y, x])))
-                   for y, x in zip(*np.nonzero(owner >= 0))]
-        return LayerRender(None, COLOURS["residential"], markers=markers)
+        # One set of braille lines per class, each in its colour, drawn in this layer's
+        # turn: the IBGE outlines (listed after this layer in the tab) cover them.
+        layers = []
+        for rank, name in enumerate(names):
+            cells = np.where(owner == rank, 0x2800 + chosen, 0x2800)
+            if (owner == rank).any():
+                layers.append((["".join(map(chr, row)) for row in cells.tolist()], COLOURS[name]))
+        return LayerRender(None, COLOURS["residential"], line_layers=layers)
 
     def build(self, view: View):
         if self._road is None:

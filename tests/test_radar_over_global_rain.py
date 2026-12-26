@@ -7,8 +7,8 @@ import time
 import numpy as np
 import pytest
 
-from terrascope.core import config
-from terrascope.core.view import View
+from terrascope import testing
+from terrascope.api import View
 from terrascope.layers.weather import layer as weather_layer
 from terrascope_br_core.geo import Ring
 from terrascope_rmsp.sources import chuva_online
@@ -18,7 +18,7 @@ from terrascope_br_core.sources import global_weather as gw
 @pytest.fixture
 def offline(monkeypatch):
     """No live requests: the refresh and the city weather stay off."""
-    monkeypatch.setattr(config, "FETCH_NEW_DATA_FROM_API", False)
+    testing.patch_core(monkeypatch, fetching=False)
     monkeypatch.setattr(weather_layer, "FETCH_NEW_DATA_FROM_API", False)
 
 

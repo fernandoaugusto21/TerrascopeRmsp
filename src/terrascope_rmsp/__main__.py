@@ -1,6 +1,6 @@
 """`python -m terrascope_rmsp`: check that this environment can load the GRANDE SP tab.
 
-Exit status: 0 when the core has plugin support and the tab, the layers and the weather
+Exit status: 0 when the core has the plugin API and the tab, the layers and the weather
 provider of this package are registered; 1 otherwise, with one line per problem (see
 terrascope_br_core.__main__.check). The common layers of the tab (IBGE outlines, INMET
 warnings, rain and temperature) are TerrascopeBrCore's: `python -m terrascope_br_core`
