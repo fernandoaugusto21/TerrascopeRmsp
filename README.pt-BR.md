@@ -107,7 +107,7 @@ num arquivo de 2 MB no cache.
 A camada fica desligada ao abrir a aba: a chave dela fica na sua linha da legenda, e desligada ela não desenha nem
 baixa nada. Ligada, procura um arquivo mais novo uma vez por dia e mantém a última cópia boa quando o site falha. Quando
 o arquivo some (404) ou não tem setor, a legenda diz "nenhum setor em operação especial": o regime é temporário. Os
-setores ficam por baixo do radar e das regiões do CGE, e por cima dos contornos do IBGE. Desenhar uma vista nova leva
+setores ficam por baixo dos avisos do INMET, do radar e das regiões do CGE, e por cima dos contornos do IBGE. Desenhar uma vista nova leva
 cerca de 50 ms com o arquivo inteiro; um quadro do cache, bem menos de 1 ms.
 
 ### Risco de alagamento do CGE por região

@@ -105,7 +105,7 @@ accents (U+FFFD), so the KMZ is read. Its rings are thinned to about 22 m (119 t
 The layer is off when the tab opens: its own switch is on its legend line, and while it is off it draws and downloads
 nothing. On, it checks for a newer file once a day and keeps the last good copy when the site fails. When the file is
 gone (404) or holds no sector, the legend says "no sectors under special operation": the regime is temporary. The
-sectors are drawn under the radar and the CGE regions, and over the IBGE outlines. Drawing a new view takes about
+sectors are drawn under the INMET warnings, the radar and the CGE regions, and over the IBGE outlines. Drawing a new view takes about
 50 ms on the full file; a frame from the cache well under 1 ms.
 
 ### CGE flood risk by region
