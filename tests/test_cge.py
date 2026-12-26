@@ -9,6 +9,7 @@ import sys
 import time
 from pathlib import Path
 
+import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
@@ -597,3 +598,136 @@ def test_only_regions_in_a_state_are_filled_and_the_cge_state_is_stronger_than_t
     alert = cge.STATES["alerta"][0]
     assert colours == {alert, cge.inmet.tint(alert, land, cge.FILL_STRENGTH)}
     assert cge.FILL_STRENGTH > cge.inmet.TINT_STRENGTH
+
+# -- the edges of the colour reading ---------------------------------------------
+# Synthetic arrays, so each threshold of pixel_states, region_state and parse is
+# pinned at its exact value (the gaps a mutation run of cge.py left open).
+
+@pytest.mark.parametrize("colour, state", [
+    ((240, 59, 0), "alerta"), ((240, 60, 0), "iminencia"),       # hue 14.75 | 15
+    ((240, 191, 0), "iminencia"), ((240, 192, 0), "atencao"),    # hue 47.75 | 48
+    ((181, 240, 0), "atencao"), ((180, 240, 0), "observacao"),   # hue 74.75 | 75 (green on top)
+    ((240, 0, 60), "alerta"), ((240, 0, 61), "observacao"),      # hue 345 | 344.75 (magenta)
+    ((200, 139, 139), "alerta"), ((200, 141, 141), "observacao"),  # saturation around 0.3
+    ((90, 0, 0), "alerta"), ((89, 0, 0), "observacao"),          # value around 0.35
+])
+def test_the_hue_saturation_and_value_bounds_of_each_state(colour, state):
+    assert cge.pixel_state(*colour) == state
+
+
+def test_pixel_states_keeps_the_shape_of_the_array():
+    rgb = np.array([[[255, 0, 0], [255, 151, 0]], [[255, 255, 0], [225, 225, 225]]])
+    assert cge.pixel_states(rgb).tolist() == [[3, 2], [1, 0]]
+
+
+def _disc(size: int, x: int, y: int, radius: int, state: str) -> np.ndarray:
+    """A size x size state array, watch everywhere but a disc in the given state."""
+    ys, xs = np.mgrid[0:size, 0:size]
+    states = np.zeros((size, size), dtype=np.int64)
+    states[(xs - x) ** 2 + (ys - y) ** 2 <= radius * radius] = cge.ORDER.index(state)
+    return states
+
+
+def test_a_region_reads_only_the_pixels_inside_its_circle():
+    full = _disc(21, 10, 10, 5, "alerta")
+    assert cge.region_state(full, 10, 10, 5) == "alerta"
+    # The corners of the square around the circle are not inside it.
+    corners = np.full((21, 21), cge.ORDER.index("alerta")) - full
+    assert cge.region_state(corners, 10, 10, 5) == "observacao"
+    # The circle's own rim counts: a ring of radius 5 alone is more than the share.
+    rim = full - _disc(21, 10, 10, 4, "alerta")
+    assert cge.region_state(rim, 10, 10, 5) == "alerta"
+
+
+def test_a_region_on_the_edge_of_the_image_does_not_read_the_other_side():
+    states = np.zeros((20, 30), dtype=np.int64)
+    states[:, -4:] = cge.ORDER.index("alerta")      # the right edge
+    states[-4:, :] = cge.ORDER.index("atencao")     # the bottom edge
+    assert cge.region_state(states, 0, 0, 5) == "observacao"    # top left corner
+    assert cge.region_state(states, 29, 0, 5) == "alerta"
+    assert cge.region_state(states, 0, 19, 5) == "atencao"
+
+
+def test_the_share_of_coloured_pixels_is_a_lower_bound(monkeypatch):
+    # A circle of radius 2 has 13 pixels: 13 x 0.15 = 1.95, so 2 coloured pixels are enough.
+    states = np.zeros((5, 5), dtype=np.int64)
+    states[2, 2] = cge.ORDER.index("iminencia")
+    assert cge.region_state(states, 2, 2, 2) == "observacao"
+    states[2, 3] = cge.ORDER.index("iminencia")
+    assert cge.region_state(states, 2, 2, 2) == "iminencia"
+    # Exactly at the share (1 of the 5 pixels of radius 1 at 0.2) is enough too.
+    monkeypatch.setattr(cge, "COLORED_SHARE", 0.2)
+    one = np.zeros((3, 3), dtype=np.int64)
+    one[1, 1] = cge.ORDER.index("atencao")
+    assert cge.region_state(one, 1, 1, 1) == "atencao"
+
+
+def test_the_most_common_state_wins_and_a_tie_goes_to_the_most_severe():
+    states = np.zeros((5, 5), dtype=np.int64)
+    states[1:4, 1] = cge.ORDER.index("alerta")       # 3 pixels
+    states[1:4, 2:4] = cge.ORDER.index("atencao")    # 6 pixels
+    assert cge.region_state(states, 2, 2, 2) == "atencao"
+    states[1:4, 3] = cge.ORDER.index("alerta")       # now 6 alert, 3 attention
+    assert cge.region_state(states, 2, 2, 2) == "alerta"
+    tie = np.zeros((3, 3), dtype=np.int64)
+    tie[1, 0] = tie[1, 1] = cge.ORDER.index("atencao")
+    tie[0, 1] = tie[2, 1] = cge.ORDER.index("iminencia")
+    assert cge.region_state(tie, 1, 1, 1) == "iminencia"
+
+
+def test_without_the_files_there_are_no_regions(layer):
+    _write({"SE": "alerta"})
+    layer.reload()
+    assert layer.regions
+    store.path("cge", "subprefeituras.json").unlink()
+    assert layer.parse() == ([], None) and layer.regions == []
+
+
+def test_parse_orders_by_severity_and_reads_unknown_states_as_watch(layer):
+    _write({"SE": "alerta", "LA": "atencao", "MO": "iminencia", "PJ": "transbordou", "PI": "atencao"})
+    flagged, when = layer.parse()
+    assert [region["state"] for region in flagged] == ["atencao", "atencao", "iminencia", "alerta"]
+    assert {region["code"] for region in flagged} == {"LA", "PI", "MO", "SE"}
+    by_code = {region["code"]: region for region in layer.regions}
+    assert by_code["PJ"]["state"] == "observacao" and by_code["PJ"]["color"] == cge.STATES["observacao"][0]
+    assert by_code["SE"]["region"] == "SE"     # the name the CGE gave (here the code itself)
+    assert when == pytest.approx(time.time(), abs=60)
+
+
+def test_parse_drops_one_point_rings_and_sums_the_area_of_the_rest(layer):
+    _write({})
+    outlines = {"XX": {"name": "Teste", "rings": [[[0.0, 0.0], [2.0, 0.0], [2.0, 3.0], [0.0, 0.0]],
+                                                 [[5.0, 5.0], [6.0, 5.0], [6.0, 6.0], [5.0, 5.0]],
+                                                 [[9.0, 9.0]]]},
+                "YY": {"name": "Vazia", "rings": [[[1.0, 1.0]]]}}
+    store.write_bytes(store.path("cge", "subprefeituras.json"), json.dumps(outlines).encode())
+    layer.parse()
+    assert [region["code"] for region in layer.regions] == ["XX"]
+    region = layer.regions[0]
+    assert len(region["rings"]) == 2 and region["area"] == pytest.approx(2.0 * 3.0 + 1.0 * 1.0)
+    assert region["region"] == "Teste"
+
+
+def test_a_state_file_without_time_has_no_time(layer):
+    _write({"SE": "alerta"})
+    document = json.loads(store.read_bytes(store.path("cge", "alertas.json")))
+    document["time"] = 0
+    store.write_bytes(store.path("cge", "alertas.json"), json.dumps(document).encode())
+    assert layer.parse()[1] is None
+
+
+def test_a_new_parse_draws_the_cells_again(layer):
+    _write({"SE": "alerta"})
+    layer.parse()
+    generation = layer._generation
+    layer._cells_key = "old"
+    layer.parse()
+    assert layer._generation == generation + 1 and layer._cells_key is None
+
+
+def test_without_the_brasil_plugin_a_name_goes_at_the_centre_of_the_biggest_ring(monkeypatch):
+    monkeypatch.setitem(sys.modules, "terrascope_br_core.sources.municipalities", None)
+    small = cge.Ring([[10.0, 10.0], [11.0, 10.0], [11.0, 11.0], [10.0, 10.0]])
+    big = cge.Ring([[0.0, 0.0], [4.0, 0.0], [4.0, 2.0], [0.0, 2.0], [0.0, 0.0]])
+    assert cge._label_point([small, big]) == (2.0, 1.0)
+    assert cge._label_point([cge.Ring([[3.0, 4.0], [3.0, 4.0]])]) == (3.0, 4.0)
