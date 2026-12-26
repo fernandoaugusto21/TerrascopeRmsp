@@ -47,6 +47,9 @@ br_viario = "terrascope_rmsp.sources.roads:RoadsLayer"
 # br_gauges (terrascope_rmsp.sources.spaguas:RainGaugeLayer) is inactive: see spaguas.ENABLED.
 br_radar = "terrascope_rmsp.sources.chuva_online:RadarLayer"
 br_pmsp_cge = "terrascope_rmsp.sources.cge:CgeAlertsLayer"
+# Sabesp's sectors under pressure reduction (#25): no br_ prefix, a new name. It sorts after the br_
+# layers, so br_radar and br_pmsp_cge name it in their draw_after to stay on top of its tint.
+sabesp_pressao = "terrascope_rmsp.sources.sabesp:SabespSectorsLayer"
 
 [project.entry-points."terrascope.weather_providers"]
 # The CGE for the municipality of São Paulo, ahead of TerrascopeBrCore's INMET provider

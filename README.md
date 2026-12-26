@@ -39,6 +39,7 @@ names, as on the WEATHER tab.
 | `br_radar` | T, or the legend's `on \| off` | IAG-USP Chuva Online, 36 km radar | 10 min | hidden when the newest frame is over 30 min old; off, it fetches nothing and has no slider (the choice is kept between runs) |
 | `br_pmsp_cge` | (legend switch) | CGE, flood-risk state of each of the 32 subprefeituras of the city of São Paulo; outlines from GeoSampa | 5 min (outlines: 30 days) | from zoom 16 on; watch / attention / overflow imminent / alert, read from the colours of the CGE alert map (see below); states hidden when over 1 h old |
 | `br_viario` | (legend switch) | OpenStreetMap roads of the 39 municipalities of the Região Metropolitana de São Paulo (ODbL), a file built weekly and published as a release asset | once a week at most; kept for offline use | off when the tab opens; from zoom 16 motorways and trunk roads, 64 primary and secondary, 256 tertiary, 512 local streets; one colour per class (see below) |
+| `sabesp_pressao` | (legend switch) | Sabesp, the water supply sectors under pressure reduction (ARSESP Deliberation 1.864/2026), the KMZ of its reduction map | checked once a day (If-Modified-Since); kept for offline use | off when the tab opens; each sector tinted with its hours of reduced pressure, grey outlines, names from zoom 512; click a sector for its regional and reduction window (see below) |
 
 The layer names keep the `br_` prefix they had in TerrascopeBr: the draw order (sorted by name across the installed
 packages) and the on/off choices kept between runs depend on them.
@@ -90,6 +91,22 @@ once a week. Offline, the cached file is used.
 To build it by hand (with numpy and osmium installed): `python packaging/roads/build_roads.py --source pbf --pbf
 sudeste-latest.osm.pbf --out out/br-viario-rmsp.npz`.
 Measurements of the file and of the layer's cost: [`docs/performance-viario.md`](docs/performance-viario.md).
+
+### Sabesp pressure reduction
+
+ARSESP Deliberation 1.864/2026 lets Sabesp reduce the water pressure, at night, in supply sectors with limited
+infrastructure. The `sabesp_pressao` layer draws those sectors from the map on Sabesp's page
+(https://www.sabesp.com.br/a-sabesp/reducao-pressao): the file `GDN_Setores.kmz` (208 sectors on 2026-12-24, each with
+its name, regional and operation, such as "6 horas - Redução de pressão das 22h às 4h") and the colours of its legend
+(`GDN_Setores_legend.json`; known colours are used when that file cannot be read). The GeoJSON beside the KMZ has broken
+accents (U+FFFD), so the KMZ is read. Its rings are thinned to about 22 m (119 thousand vertices to 77 thousand) into a
+2 MB file in the cache.
+
+The layer is off when the tab opens: its own switch is on its legend line, and while it is off it draws and downloads
+nothing. On, it checks for a newer file once a day and keeps the last good copy when the site fails. When the file is
+gone (404) or holds no sector, the legend says "no sectors under special operation": the regime is temporary. The
+sectors are drawn under the radar and the CGE regions, and over the IBGE outlines. Drawing a new view takes about
+50 ms on the full file; a frame from the cache well under 1 ms.
 
 ### CGE flood risk by region
 
