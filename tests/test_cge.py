@@ -147,7 +147,12 @@ def test_the_key_has_the_states_on_one_line_and_the_flood_points_on_another(laye
     title, states, floods = layer.legend_lines()
     assert [label for _glyph, _colour, label in states.legend_items] == [
         label for _colour, label in cge.STATES.values()]
-    assert [label for _glyph, _colour, label in floods.legend_items] == ["≈ flood, passable", "≈ flood, impassable"]
+    assert [label for _glyph, _colour, label in floods.legend_items] == ["passable", "impassable"]
+    assert floods.text == "Floods:"   # #44: the line names its group
+    with testing.in_language("pt_BR"):
+        floods = layer.legend_lines()[2]
+        assert floods.text == "Alagamentos:"
+        assert [label for _glyph, _colour, label in floods.legend_items] == ["transitável", "intransitável"]
     assert title.text == "CGE-PMSP monitoring" and title.choices
 
 
