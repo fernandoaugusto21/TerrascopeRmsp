@@ -235,3 +235,12 @@ def test_a_view_one_turn_around_the_earth_away_reads_the_same_frame():
     shifted = _box_view(-47.3 + 360.0, -23.0, 1.2, 1.1, 13, 7)
     halves = radar.half_cell_levels(levels, view)
     assert halves.any() and np.array_equal(radar.half_cell_levels(levels, shifted), halves)
+
+
+def test_the_first_and_last_pixel_columns_of_the_frame_are_read():
+    # A view on the frame's own box, three points per pixel: each column of cells reads one column of pixels.
+    min_lon, min_lat, max_lon, max_lat = radar.BBOX
+    view = _box_view(min_lon, max_lat, max_lon - min_lon, max_lat - min_lat, 4, 2)
+    levels = np.zeros((4, 4), dtype=np.uint8)
+    levels[:, 0], levels[:, 3] = 20, 40
+    assert radar.half_cell_levels(levels, view).tolist() == [[20, 0, 0, 40]] * 4
