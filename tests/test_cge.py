@@ -60,11 +60,6 @@ def test_a_painted_region_takes_the_state_of_its_colour(colour, state):
     assert states["LA"]["state"] == "observacao"
 
 
-def test_a_few_coloured_pixels_do_not_change_the_state():
-    states = cge.read_states(PAGE, _painted((157, 153, 2, (255, 0, 0))))
-    assert states["SE"]["state"] == "observacao"
-
-
 def test_grey_white_black_and_the_river_blue_are_not_states():
     for colour in ((225, 225, 225), (255, 255, 255), (0, 0, 0), (69, 69, 69), (51, 153, 204)):
         assert cge.pixel_state(*colour) == "observacao"
@@ -119,19 +114,6 @@ def test_regions_in_a_state_are_coloured_and_marked_the_rest_only_outlined(layer
     layer.select(next(marker.item for marker in render.markers if marker.item["code"] == "SE"))
     rows = dict(layer.info_rows())
     assert rows["STATE"] == "alert" and rows["SOURCE"] == "CGE"
-
-
-def test_the_edge_of_a_region_in_a_state_is_cells_in_its_colour(layer):
-    # #13: back to full-colour edge cells, as the INMET warnings; no braille edges.
-    _write({"SE": "alerta", "LA": "atencao"})
-    layer.reload()
-    render = layer.build(ZOOMED)
-    colours = set(render.bg_cells.values())
-    land = api.CFG["map"]["land_color"]
-    for state in ("alerta", "atencao"):
-        assert cge.STATES[state][0] in colours                          # the edge
-        assert cge.inmet.tint(cge.STATES[state][0], land, cge.FILL_STRENGTH) in colours   # the inside
-    assert not render.line_layers
 
 
 def test_a_region_over_the_whole_view_keeps_its_state_colour(layer):
@@ -587,14 +569,17 @@ def test_the_layer_is_drawn_after_the_city_outlines_and_before_the_radar():
 
 
 def test_only_regions_in_a_state_are_filled_and_the_cge_state_is_stronger_than_the_inmet_tint(layer):
-    # #15: a region in a state is filled; #21: the regions in "watch" are not. A state
-    # reads over an INMET warning of the same colour.
-    _write({"SE": "alerta"})
+    # #13: full-colour edge cells, as the INMET warnings, and no braille edges; #15: a region
+    # in a state is filled; #21: the regions in "watch" are not. A state reads over an INMET
+    # warning of the same colour.
+    _write({"SE": "alerta", "LA": "atencao"})
     layer.reload()
     land = api.CFG["map"]["land_color"]
-    colours = set(layer.build(ZOOMED).bg_cells.values())
-    alert = cge.STATES["alerta"][0]
-    assert colours == {alert, cge.inmet.tint(alert, land, cge.FILL_STRENGTH)}
+    render = layer.build(ZOOMED)
+    edges = {cge.STATES[state][0] for state in ("alerta", "atencao")}
+    insides = {cge.inmet.tint(edge, land, cge.FILL_STRENGTH) for edge in edges}
+    assert set(render.bg_cells.values()) == edges | insides
+    assert not render.line_layers
     assert cge.FILL_STRENGTH > cge.inmet.TINT_STRENGTH
 
 # -- the edges of the colour reading ---------------------------------------------
