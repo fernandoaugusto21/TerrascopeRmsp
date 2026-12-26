@@ -1,5 +1,5 @@
 """The BR layers leave their legend lines out while they draw nothing in the view (legend_visible), keep
-them for a message, keep the title line of a layer with its own switch (its colour key leaves), and the radar's legend is a dBZ key of its colour bar."""
+them for a message, keep the title line and the colour key of a layer with its own switch (the key follows the switch alone, #42), and the radar's legend is a dBZ key of its colour bar."""
 
 import json
 import time
@@ -34,7 +34,7 @@ def test_a_switched_off_layer_keeps_its_line_to_switch_it_back(folders):
     assert layer.legend_visible() is True
 
 
-def test_the_roads_keep_their_switch_and_show_their_classes_only_while_a_road_is_in_view(folders):
+def test_the_roads_keep_their_switch_and_their_classes_with_no_road_in_view(folders):
     layer = roads.RoadsLayer()
     layer.enabled = True
     layer.shown = True
@@ -43,12 +43,13 @@ def test_the_roads_keep_their_switch_and_show_their_classes_only_while_a_road_is
     layer.render(SAO_PAULO_VIEW)
     assert layer.legend_visible() is True
     assert len(layer.legend_lines()) > 1                  # title with its switch, then the classes
+    near = layer.legend_lines()
     layer.render(FAR_VIEW)
-    # Nothing in view: the title stays with its switch (it can be switched off from here), the
-    # classes leave the legend.
+    # #42: nothing in view changes nothing in the legend: the title with its switch (it can be
+    # switched off from here) and the classes, which follow the switch alone.
     assert layer.legend_visible() is True
-    [title] = layer.legend_lines()
-    assert title.action == roads.RoadsLayer.switch_action and title.choice_index == 0
+    assert layer.legend_lines() == near
+    assert near[0].action == roads.RoadsLayer.switch_action and near[0].choice_index == 0
 
 
 def _road_file(tmp_path):
@@ -83,16 +84,17 @@ def _radar(folders, frame, epoch):
     return layer
 
 
-def test_the_radar_keeps_its_switch_and_shows_its_key_only_while_its_frame_has_rain_in_view(folders):
+def test_the_radar_keeps_its_switch_and_its_key_on_a_frame_with_no_rain_in_view(folders):
     rainy = _radar(folders, RAIN, int(time.time()) - 60)
     rainy.render(SAO_PAULO_VIEW)
     assert rainy.legend_visible() is True
     dry = _radar(folders, _blank_png(), int(time.time()) - 120)
     assert len(rainy.legend_lines()) > 1                  # title with its switch, then the dBZ key
     dry.render(SAO_PAULO_VIEW)
-    assert dry.legend_visible() is True                   # the switch stays reachable
-    [title] = dry.legend_lines()
-    assert title.action == radar.RadarLayer.switch_action
+    assert dry.legend_visible() is True and not dry.drawn
+    # #42: a dry frame of the loop keeps the key, so the legend keeps its height while it plays.
+    assert dry.legend_lines() == rainy.legend_lines()
+    assert dry.legend_lines()[0].action == radar.RadarLayer.switch_action
 
 
 def _blank_png() -> bytes:
