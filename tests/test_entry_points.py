@@ -1,11 +1,8 @@
 """The package registers its layers, its tab and its weather provider through the core entry points."""
 
-import importlib.metadata
-
 import pytest
 
-from terrascope.core.registry import build_layers
-
+from terrascope import testing
 from terrascope_br_core.net import SourceError
 from terrascope_br_core.sources import ibge, inmet
 from terrascope_rmsp.sources import cge, chuva_online, roads, spaguas
@@ -15,23 +12,8 @@ LAYER_NAMES = {"br_viario", "br_radar", "br_pmsp_cge"}
 CORE_LAYER_NAMES = {"br_global_rain", "br_global_temp", "br_ufs", "br_municipios", "br_inmet_alerts"}
 
 
-def _ours(group, package="terrascope-rmsp"):
-    return [
-        entry_point for entry_point in importlib.metadata.entry_points(group=group)
-        if entry_point.dist is not None and entry_point.dist.metadata["Name"] == package
-    ]
-
-
-def test_layer_entry_points_are_registered():
-    assert {entry_point.name for entry_point in _ours("terrascope.layers")} == LAYER_NAMES
-
-
-def test_tab_entry_point_is_registered():
-    assert [entry_point.name for entry_point in _ours("terrascope.tabs")] == ["grande_sp"]
-
-
-def test_weather_provider_entry_point_is_registered():
-    assert [entry_point.name for entry_point in _ours("terrascope.weather_providers")] == ["rmsp"]
+def test_the_entry_points_are_registered():
+    testing.check_entry_points("terrascope-rmsp", layers=LAYER_NAMES, tabs=["grande_sp"], weather_providers=["rmsp"])
 
 
 def test_the_grande_sp_tab_lists_its_layers_and_the_common_ones_and_zooms_to_4096():
@@ -45,24 +27,42 @@ def test_the_grande_sp_tab_lists_its_layers_and_the_common_ones_and_zooms_to_409
 
 
 def test_the_core_accepts_the_tab():
-    from terrascope.core import config, plugins
-
-    assert set(grande_sp_tabs()[0]) <= set(plugins.TAB_KEYS)
-    assert grande_sp_tabs()[0]["zoom_max"] <= config.TAB_ZOOM_MAX_LIMIT
+    testing.check_tab(grande_sp_tabs()[0])
+    assert "attribution" not in grande_sp_tabs()[0]   # the core derives the line from the layers
 
 
-def test_tab_attribution_credits_every_source():
-    attribution = grande_sp_tabs()[0]["attribution"]
+def test_every_source_has_a_credit():
     for layer in (ibge.StateOutlinesLayer, ibge.MunicipalityOutlinesLayer, inmet.InmetAlertsLayer,
                   chuva_online.RadarLayer, cge.CgeAlertsLayer, roads.RoadsLayer):
-        assert layer.credit in attribution
+        assert layer.credit, layer.__name__
+
+
+def test_the_tab_line_names_every_source_once():
+    # The derived line is the core's (terrascope.core.tabs.tab_attribution); no kit helper for it yet.
+    from terrascope.core import tabs as core_tabs
+    from terrascope.core.registry import build_layers
+
+    tab = next(tab for tab in core_tabs.TABS if tab.name == "grande_sp")
+    line = core_tabs.tab_attribution(tab, build_layers())
+    sources = line.split(", ")
+    assert len(sources) == len(set(sources))
+    for credit in ("IBGE", "IAG-USP", "INMET", "CGE", "RainViewer", "Open-Meteo", "OpenStreetMap"):
+        assert credit in sources, line
+    assert "SP Águas" not in sources
 
 
 def test_rain_and_temperature_are_drawn_under_the_iag_radar():
-    names = [layer.name for layer in build_layers()]
+    names = testing.layer_order()
     rain, temp, radar = (names.index(n) for n in ("br_global_rain", "br_global_temp", "br_radar"))
     assert rain < radar and temp < radar
     assert names.index("weather") < rain  # the core's own layers stay first
+
+
+def test_the_cge_layer_is_drawn_over_the_municipality_outlines():
+    names = testing.layer_order()
+    assert names.index("br_municipios") < names.index("br_pmsp_cge")
+    assert cge.CgeAlertsLayer.draw_after == ("br_municipios",)
+    assert chuva_online.RadarLayer.draw_after == ("br_global_rain",)
 
 
 def test_sp_aguas_is_inactive_and_asks_nothing(monkeypatch):
@@ -70,7 +70,6 @@ def test_sp_aguas_is_inactive_and_asks_nothing(monkeypatch):
     not in the tab, not credited, and fetch nothing."""
     assert spaguas.ENABLED is False
     assert "br_gauges" not in grande_sp_tabs()[0]["layers"]
-    assert "SP Águas" not in grande_sp_tabs()[0]["attribution"]
     asked = []
     monkeypatch.setattr(spaguas, "get", lambda *args, **kwargs: asked.append(args))
     layer = spaguas.RainGaugeLayer()
@@ -84,13 +83,4 @@ def test_sp_aguas_is_inactive_and_asks_nothing(monkeypatch):
 def test_every_layer_key_is_accepted_by_the_core():
     """The core skips a plugin layer whose key the app reserves or another layer uses
     (TerrascopeBrCore's layers included)."""
-    from terrascope.core import plugins
-
-    reserved = plugins.reserved_toggle_keys()
-    taken: dict[str, str] = {}
-    for entry_point in [*_ours("terrascope.layers", "terrascope-br-core"), *_ours("terrascope.layers")]:
-        layer = entry_point.load()
-        problem = plugins.toggle_key_problem(layer.toggle_key, taken, reserved)
-        assert problem is None, f"{entry_point.name}: {problem}"
-        if layer.toggle_key:
-            taken[layer.toggle_key.lower()] = entry_point.name
+    testing.check_toggle_keys("terrascope-br-core", "terrascope-rmsp")

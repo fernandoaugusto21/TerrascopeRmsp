@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from terrascope.core import config
-from terrascope.core.view import View
+from terrascope import testing
+from terrascope.api import View
 from terrascope_rmsp import store
 from terrascope_rmsp.sources import chuva_online as radar
 
@@ -44,7 +44,7 @@ def test_view_outside_the_box_has_no_cells():
 
 @pytest.fixture
 def cache(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    testing.patch_core(monkeypatch, cache_dir=tmp_path)
     return tmp_path
 
 

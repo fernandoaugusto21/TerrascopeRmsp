@@ -17,16 +17,14 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Topic :: Terminals",
 ]
-# terrascope>=1.0.0 is the lowest version pip can check, and it is not enough: the
-# 1.0.0 release on PyPI has no plugin support, so this package would install on it
-# and its tab would never appear. Until a Terrascope release with plugins is on PyPI,
-# install that build first, from the main branch of its repository (see README), and
-# run `python -m terrascope_rmsp` to check. Then raise this bound to that release.
+# terrascope 1.1 is the first core with the plugin API (terrascope.api) this package
+# imports from. Until it is on PyPI, install the core from the main branch of its
+# repository (see README) and run `python -m terrascope_rmsp` to check.
 # terrascope-br-core (the shared code and the common layers) is not on PyPI either:
 # install it from its repository first, as the README says.
 # Do not put a direct URL here.
 dependencies = [
-    "terrascope>=1.0.0",
+    "terrascope>=1.1",
     "terrascope-br-core",
     "numpy>=1.24",
     "Pillow>=10.0",
@@ -39,12 +37,12 @@ dev = ["pytest>=8", "babel>=2.12"]  # babel: the translation test reads the cata
 grande_sp = "terrascope_rmsp.tabs:grande_sp_tabs"
 
 [project.entry-points."terrascope.layers"]
-# Plugin layers are drawn in the order importlib.metadata lists their entry points,
-# which is sorted by name across every installed package: TerrascopeBrCore's br_global_*
-# sort before br_radar, so the IAG-USP radar is drawn over the global rain. The names
-# keep the br_ prefix of terrascope-br, where these layers were born: renaming them
-# changes the draw order (see tests). br_pmsp_cge sorts after TerrascopeBrCore's
-# br_municipios, so the CGE edges are drawn over the IBGE city outlines (#14).
+# Plugin layers are drawn by entry point name across every installed package, except
+# where a layer names the layers it is drawn over (Layer.draw_after): br_radar is drawn
+# over TerrascopeBrCore's br_global_rain, and br_pmsp_cge over its br_municipios, so the
+# CGE edges cover the IBGE city outlines (#14). The names keep the br_ prefix of
+# terrascope-br, where these layers were born; they are kept because --disable-layer
+# and the user's settings use them.
 br_viario = "terrascope_rmsp.sources.roads:RoadsLayer"
 # br_gauges (terrascope_rmsp.sources.spaguas:RainGaugeLayer) is inactive: see spaguas.ENABLED.
 br_radar = "terrascope_rmsp.sources.chuva_online:RadarLayer"

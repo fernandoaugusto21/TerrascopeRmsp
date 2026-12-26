@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from terrascope.core import config
+from terrascope import testing
 from terrascope_rmsp.sources import cge
 
 NBSP = "\u00a0"   # the no-break space between a number and its unit
@@ -15,7 +15,7 @@ NBSP = "\u00a0"   # the no-break space between a number and its unit
 
 @pytest.fixture
 def layer(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    testing.patch_core(monkeypatch, cache_dir=tmp_path)
     made = cge.CgeAlertsLayer()
     made.enabled = True
     made.floods_time = time.time()
@@ -165,11 +165,6 @@ def test_the_region_forecast_rows_come_from_the_cache_in_the_info_box(layer, mon
 
 
 def test_no_active_point_reads_none_active_in_portuguese(layer):
-    from terrascope.core import i18n
-
-    i18n.activate("pt_BR")
-    try:
+    with testing.in_language("pt_BR"):
         rows = layer._flood_rows({"floods": [_point(active=False, street="AV MORVAN")]})
         assert rows[0] == ("ALAGAMENTOS", f"nenhum ativo · 1{NBSP}hoje")
-    finally:
-        i18n.activate("en")

@@ -12,8 +12,8 @@ It is one of three packages:
 
 ## Install
 
-The plugin hooks it uses are in the `main` branch of the Terrascope fork, and TerrascopeBrCore is not on PyPI. Install
-the core, then TerrascopeBrCore, then this package:
+The plugin needs the plugin API of Terrascope 1.1, in the `main` branch of the Terrascope fork, and TerrascopeBrCore is
+not on PyPI. Install the core, then TerrascopeBrCore, then this package:
 
 ```sh
 pip install "terrascope @ git+https://github.com/fernandoaugusto21/Terrascope@main"
@@ -57,7 +57,7 @@ The Chuva Online site serves only its last ten frames, as ten files that are rew
 The layer keeps every frame it sees in the last hour and its slider steps through them, as the core's radar slider
 does (`[` and `]`, or the mouse on the slider row; the newest frame is the `LIVE` position). The loop uses the core's
 radar animation settings: `--radar-animate` turns it on, and `frame_seconds` / `frame_hold_last_seconds` under
-`layers.weather.radar` in the config file set the timing. With a core whose slider has a play button, the ▶ after the
+`layers.weather.radar` in the config file set the timing. The ▶ after the
 slider's caption (or the space key) plays the loop from the oldest frame and ■ pauses it on the frame shown.
 The history starts with the ten frames of the first fetch (about 30 minutes) and grows with each fetch.
 A frame is known by its content: the site rewrites all ten files on each update, so a frame that moves to another
@@ -74,8 +74,8 @@ The `br_viario` layer draws the roads of the Região Metropolitana de São Paulo
 contributors, ODbL 1.0). Each zoom range has its own simplification, a half dot at the range's finest zoom (about 33 m
 from 512 to 1024, 17 m from 1024 to 2048, 8 m from 2048 to 4096); a file built before the finer ranges is still drawn,
 from its finest range at the finer zooms. It is off when the tab opens: its own switch is on the legend's first line. Only the roads in
-view are drawn, one colour per class. With a core that has `LayerRender.line_layers`, the roads are drawn under the
-IBGE outlines (an older core draws them above, as markers).
+view are drawn, one colour per class. The roads are drawn as lines, under the
+IBGE outlines.
 
 The plugin does not read OpenStreetMap itself. `packaging/roads/build_roads.py` reads the roads of a Geofabrik extract
 (`--source pbf`; the Overpass API is a slow fallback), keeps those with a node inside one of the 39 municipalities of the

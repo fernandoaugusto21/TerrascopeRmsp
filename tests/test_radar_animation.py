@@ -12,8 +12,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from terrascope.core import config
-from terrascope.core.view import View
+from terrascope import testing
+from terrascope.api import View
 from terrascope_rmsp import store
 from terrascope_br_core.net import SourceError
 from terrascope_rmsp.sources import chuva_online as radar
@@ -35,23 +35,15 @@ BLANK = _blank_png()
 
 @pytest.fixture
 def cache(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    testing.patch_core(monkeypatch, cache_dir=tmp_path)
     radar._decoded.clear()
     return tmp_path
 
 
 @pytest.fixture
-def core_setting():
-    """Set a core radar setting for one test and put the old value back."""
-    saved = {}
-
-    def set_value(path, value):
-        saved.setdefault(path, config.get_path(path))
-        config.set_path(path, value)
-
-    yield set_value
-    for path, value in saved.items():
-        config.set_path(path, value)
+def core_setting(monkeypatch):
+    """Set a core radar setting for one test (the kit puts the old value back)."""
+    return lambda path, value: testing.patch_core(monkeypatch, values={path: value})
 
 
 class FakeSite:
@@ -382,16 +374,11 @@ def test_tick_drives_the_loop(cache, core_setting, monkeypatch):
 
 # ---- the play button ---------------------------------------------------------------
 
-needs_play_button = pytest.mark.skipif(not radar._PLAY_BUTTON, reason="the core's slider has no play button")
-
-
-@needs_play_button
 def test_the_slider_has_a_play_button_that_starts_paused(cache):
     layer = _publish(_three_frames(int(time.time())))
     assert layer.slider().playing is False
 
 
-@needs_play_button
 def test_play_from_live_starts_at_the_oldest_frame_and_loops(cache):
     layer = _publish(_three_frames(int(time.time())))
     layer.toggle_slider_play()
@@ -402,7 +389,6 @@ def test_play_from_live_starts_at_the_oldest_frame_and_loops(cache):
     assert layer._shown_index() == 1
 
 
-@needs_play_button
 def test_pause_holds_the_frame_shown(cache):
     layer = _publish(_three_frames(int(time.time())))
     layer.toggle_slider_play()
@@ -415,7 +401,6 @@ def test_pause_holds_the_frame_shown(cache):
     assert layer._shown_index() == 1
 
 
-@needs_play_button
 def test_play_goes_on_from_a_frame_chosen_with_the_slider(cache):
     layer = _publish(_three_frames(int(time.time())))
     layer.set_slider(1)
@@ -423,7 +408,6 @@ def test_play_goes_on_from_a_frame_chosen_with_the_slider(cache):
     assert layer._pin is None and layer._shown_index() == 1 and layer.slider().playing is True
 
 
-@needs_play_button
 def test_the_button_overrides_the_core_animate_setting(cache, core_setting):
     core_setting(LOOP_KEY, True)
     layer = _publish(_three_frames(int(time.time())))
