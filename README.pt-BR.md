@@ -12,8 +12,8 @@ Camadas da Grande São Paulo (Região Metropolitana de São Paulo, RMSP) e uma a
 
 ## Instalação
 
-Os pontos de extensão que ele usa estão na branch `main` do fork do Terrascope, e o TerrascopeBrCore não está no
-PyPI. Instale o core, depois o TerrascopeBrCore, depois este pacote:
+Ele precisa da API de plugins do Terrascope 1.1, na branch `main` do fork do Terrascope, e o TerrascopeBrCore não está
+no PyPI. Instale o core, depois o TerrascopeBrCore, depois este pacote:
 
 ```sh
 pip install "terrascope @ git+https://github.com/fernandoaugusto21/Terrascope@main"
@@ -59,7 +59,7 @@ quadros novos (sem arquivo histórico). A camada guarda todos os quadros que vê
 percorre, como o deslizador de radar do core (`[` e `]`, ou o mouse na linha do deslizador; o quadro mais recente é a
 posição `LIVE`, `AO VIVO` em pt-BR). A animação usa as configurações de animação do radar do core: `--radar-animate` a
 liga, e `frame_seconds` / `frame_hold_last_seconds` em `layers.weather.radar` no arquivo de configuração definem o
-tempo. Com um core cujo deslizador tem botão de reprodução, o ▶ depois da legenda do deslizador (ou a tecla Espaço) toca
+tempo. O ▶ depois da legenda do deslizador (ou a tecla Espaço) toca
 a animação a partir do quadro mais antigo, e o ■ a pausa no quadro mostrado.
 O histórico começa com os dez quadros da primeira busca (cerca de 30 minutos) e cresce a cada busca.
 Um quadro é reconhecido pelo conteúdo: o site regrava os dez arquivos a cada atualização, então um quadro que passa
@@ -77,8 +77,8 @@ A camada `br_viario` desenha as vias da Região Metropolitana de São Paulo, do 
 contributors, ODbL 1.0). Cada faixa de zoom tem a sua simplificação, meio ponto no zoom mais fino da faixa (cerca de
 33 m de 512 a 1024, 17 m de 1024 a 2048, 8 m de 2048 a 4096); um arquivo gerado antes das faixas mais finas continua
 sendo desenhado, na faixa mais fina que ele tem nos zooms maiores. Ela fica desligada quando a aba abre: o seu interruptor está na primeira linha da legenda. Só as
-vias da vista são desenhadas, uma cor por classe. Com um core que tem `LayerRender.line_layers`, as vias ficam abaixo dos
-contornos do IBGE (um core mais antigo as desenha por cima, como marcadores).
+vias da vista são desenhadas, uma cor por classe. As vias são desenhadas como linhas, abaixo dos
+contornos do IBGE.
 
 O plugin não lê o OpenStreetMap diretamente. O `packaging/roads/build_roads.py` lê as vias de um extrato da Geofabrik
 (`--source pbf`; a Overpass API é uma reserva lenta), mantém as que têm um nó dentro de um dos 39 municípios da RMSP

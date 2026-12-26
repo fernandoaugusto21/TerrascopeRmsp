@@ -8,24 +8,10 @@ from terrascope_rmsp._i18n import _
 TAB_NAME = "grande_sp"
 
 
-def _core_names_layer_credits() -> bool:
-    """True when the core draws the layers' own credits (Layer.credits)."""
-    try:
-        from terrascope.core.layer import Layer
-    except ImportError:
-        return False
-    return callable(getattr(Layer, "credits", None))
-
-
 def grande_sp_tabs() -> list[dict]:
     # Nothing here may import the core's UI (terrascope.core.ui, terrascope.core.tabs):
     # the core is still loading the plugin tabs, and terrascope.core.tabs would build
     # its tab list without this one (#10).
-    attribution = _("Data: IBGE, IAG-USP, INMET, CGE, RainViewer, Open-Meteo, OpenStreetMap")
-    if not _core_names_layer_credits():
-        # An older core does not draw the layers' credits: GeoSampa (CC BY-SA 4.0 asks to
-        # be named) goes in the tab's line instead.
-        attribution += " · GeoSampa (CC BY-SA 4.0)"
     return [
         {
             "name": TAB_NAME,
@@ -48,7 +34,8 @@ def grande_sp_tabs() -> list[dict]:
             "detailed": True,
             # The city temperature labels take the place of the basemap's city names (as on the WEATHER tab).
             "place_names": False,
-            "attribution": attribution,
+            # No "attribution": the core lists the credit of each layer above (Layer.credit), and
+            # GeoSampa's licence while the CGE outlines show (CgeLayer.credits).
             # The 39 municipalities of the RMSP (about 1.5 by 0.9 degrees) in view.
             "view": {"lat": -23.55, "lon": -46.63, "zoom": 96},
             # The core's limit for a tab (TAB_ZOOM_MAX_LIMIT): one braille dot is about 17 m at 4096 on a

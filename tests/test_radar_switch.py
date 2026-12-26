@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from terrascope.core import config
-from terrascope.core.view import View
+from terrascope import testing
+from terrascope.api import View
 from terrascope_rmsp import store
 from terrascope_rmsp.sources import chuva_online as radar
 
@@ -19,8 +19,8 @@ RAIN = (Path(__file__).parent / "data" / "chuva_loop10.png").read_bytes()
 @pytest.fixture
 def folders(tmp_path, monkeypatch):
     """The cache and the config folder of the test, both temporary."""
-    monkeypatch.setattr(config, "CACHE_DIR", tmp_path / "cache")
-    monkeypatch.setattr(config, "USER_CONFIG_DIR", tmp_path / "config")
+    testing.patch_core(monkeypatch, cache_dir=tmp_path / "cache")
+    testing.patch_core(monkeypatch, config_dir=tmp_path / "config")
     return tmp_path / "config" / "br" / radar.SHOWN_FILE
 
 
@@ -45,7 +45,7 @@ def test_the_legend_line_is_the_switch_and_the_key_is_t(folders):
     title = layer.legend_lines()[0]
     assert title.action == radar.SWITCH_ACTION == "br_radar.toggle"
     assert title.choices and title.choice_index == 0       # on
-    layer._has_drawn = True                                 # as after a frame with rain in view
+    layer.drawn = True                                 # as after a frame with rain in view
     assert len(layer.legend_lines()) == 2                   # the title, then the colour key
 
 

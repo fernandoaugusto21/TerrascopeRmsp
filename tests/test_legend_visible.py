@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from terrascope.core import config
-from terrascope.core.view import View
+from terrascope import testing
+from terrascope.api import View
 from terrascope_rmsp import roads_format as fmt
 from terrascope_rmsp import store
 from terrascope_rmsp.sources import chuva_online as radar
@@ -22,8 +22,8 @@ RAIN = (DATA / "chuva_loop10.png").read_bytes()
 
 @pytest.fixture
 def folders(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "CACHE_DIR", tmp_path / "cache")
-    monkeypatch.setattr(config, "USER_CONFIG_DIR", tmp_path / "config")
+    testing.patch_core(monkeypatch, cache_dir=tmp_path / "cache")
+    testing.patch_core(monkeypatch, config_dir=tmp_path / "config")
     return tmp_path
 
 

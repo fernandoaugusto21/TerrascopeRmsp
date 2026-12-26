@@ -20,10 +20,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: src/terrascope_rmsp/tabs.py:19
-msgid "Data: IBGE, IAG-USP, INMET, CGE, RainViewer, Open-Meteo, OpenStreetMap"
-msgstr "Dados: IBGE, IAG-USP, INMET, CGE, RainViewer, Open-Meteo, OpenStreetMap"
-
 #: src/terrascope_rmsp/tabs.py:27
 msgid "GRANDE SP"
 msgstr "GRANDE SP"
@@ -110,10 +106,6 @@ msgstr "AMANHÃ"
 #: src/terrascope_rmsp/sources/cge.py:466
 msgid "(whole city)"
 msgstr "(toda a cidade)"
-
-#: src/terrascope_rmsp/sources/cge.py:477
-msgid "needs a newer Terrascope"
-msgstr "requer um Terrascope mais novo"
 
 #: src/terrascope_rmsp/sources/cge.py:477
 #: src/terrascope_rmsp/sources/cge.py:500

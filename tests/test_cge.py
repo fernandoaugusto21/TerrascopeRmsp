@@ -9,11 +9,12 @@ import sys
 import time
 from pathlib import Path
 
+import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from terrascope.core import config
-from terrascope.core.view import View
+from terrascope import api, testing
+from terrascope.api import View
 from terrascope_rmsp import store
 from terrascope_rmsp.sources import cge
 
@@ -57,11 +58,6 @@ def test_a_painted_region_takes_the_state_of_its_colour(colour, state):
     states = cge.read_states(PAGE, _painted((157, 153, 10, colour)))
     assert states["SE"]["state"] == state
     assert states["LA"]["state"] == "observacao"
-
-
-def test_a_few_coloured_pixels_do_not_change_the_state():
-    states = cge.read_states(PAGE, _painted((157, 153, 2, (255, 0, 0))))
-    assert states["SE"]["state"] == "observacao"
 
 
 def test_grey_white_black_and_the_river_blue_are_not_states():
@@ -120,19 +116,6 @@ def test_regions_in_a_state_are_coloured_and_marked_the_rest_only_outlined(layer
     assert rows["STATE"] == "alert" and rows["SOURCE"] == "CGE"
 
 
-def test_the_edge_of_a_region_in_a_state_is_cells_in_its_colour(layer):
-    # #13: back to full-colour edge cells, as the INMET warnings; no braille edges.
-    _write({"SE": "alerta", "LA": "atencao"})
-    layer.reload()
-    render = layer.build(ZOOMED)
-    colours = set(render.bg_cells.values())
-    land = config.CFG["map"]["land_color"]
-    for state in ("alerta", "atencao"):
-        assert cge.STATES[state][0] in colours                          # the edge
-        assert cge.inmet.tint(cge.STATES[state][0], land, cge.FILL_STRENGTH) in colours   # the inside
-    assert not render.line_layers
-
-
 def test_a_region_over_the_whole_view_keeps_its_state_colour(layer):
     # The INMET layer names a warning over the whole view instead of drawing it; a
     # CGE region keeps its fill, since its colour is its state.
@@ -143,7 +126,7 @@ def test_a_region_over_the_whole_view_keeps_its_state_colour(layer):
     cells = layer.build(view).bg_cells
     assert len(cells) == 12 * 4, "the view must lie inside the region for this test"
     assert set(cells.values()) == {
-        cge.inmet.tint(cge.STATES["alerta"][0], config.CFG["map"]["land_color"], cge.FILL_STRENGTH)}
+        cge.inmet.tint(cge.STATES["alerta"][0], api.CFG["map"]["land_color"], cge.FILL_STRENGTH)}
 
 
 def test_a_quiet_day_has_outlines_and_no_colour(layer):
@@ -184,7 +167,7 @@ def test_nothing_is_drawn_far_out_or_away_from_the_city(layer):
 
 
 def test_fetch_reads_the_page_the_image_and_the_outlines_once(layer, monkeypatch):
-    monkeypatch.setattr(config, "FETCH_NEW_DATA_FROM_API", True)
+    testing.patch_core(monkeypatch, fetching=True)
     asked = []
 
     def fake_get(url, timeout, min_gap=1.0, if_modified_since=None):
@@ -207,10 +190,7 @@ def test_fetch_reads_the_page_the_image_and_the_outlines_once(layer, monkeypatch
 
 
 def test_the_layer_is_switched_on_its_legend_line(layer):
-    from terrascope.core import plugins
-
-    assert layer.toggle_key == ""   # every letter is taken
-    assert plugins.toggle_key_problem(layer.toggle_key, {}, plugins.reserved_toggle_keys()) is None
+    assert layer.toggle_key == ""   # every letter is taken (test_entry_points checks the core takes it)
     _write({"SE": "alerta"})
     layer.reload()
     title = layer.legend_lines()[0]
@@ -323,12 +303,13 @@ def test_geosampa_and_its_licence_are_named_while_the_outlines_show(layer):
     assert layer.credits() == []
 
 
-def test_an_older_core_gets_geosampa_in_the_tab_line(monkeypatch):
-    from terrascope_rmsp import tabs
-
-    assert "GeoSampa" not in tabs.grande_sp_tabs()[0]["attribution"]
-    monkeypatch.setattr(tabs, "_core_names_layer_credits", lambda: False)
-    assert tabs.grande_sp_tabs()[0]["attribution"].endswith("GeoSampa (CC BY-SA 4.0)")
+def test_geosampa_is_named_by_the_layer_not_by_the_tab(layer):
+    """The tab line lists CGE (Layer.credit); GeoSampa's licence comes with the outlines (credits())."""
+    assert layer.credit == "CGE"
+    _write({})
+    layer.reload()
+    layer.build(CITY)
+    assert [text.split(" ")[0] for text in layer.credits()] == ["GeoSampa"]
 
 
 def test_the_inmet_warnings_keep_their_edge_cells_on_grande_sp():
@@ -588,12 +569,140 @@ def test_the_layer_is_drawn_after_the_city_outlines_and_before_the_radar():
 
 
 def test_only_regions_in_a_state_are_filled_and_the_cge_state_is_stronger_than_the_inmet_tint(layer):
-    # #15: a region in a state is filled; #21: the regions in "watch" are not. A state
-    # reads over an INMET warning of the same colour.
+    # #13: full-colour edge cells, as the INMET warnings, and no braille edges; #15: a region
+    # in a state is filled; #21: the regions in "watch" are not. A state reads over an INMET
+    # warning of the same colour.
+    _write({"SE": "alerta", "LA": "atencao"})
+    layer.reload()
+    land = api.CFG["map"]["land_color"]
+    render = layer.build(ZOOMED)
+    edges = {cge.STATES[state][0] for state in ("alerta", "atencao")}
+    insides = {cge.inmet.tint(edge, land, cge.FILL_STRENGTH) for edge in edges}
+    assert set(render.bg_cells.values()) == edges | insides
+    assert not render.line_layers
+    assert cge.FILL_STRENGTH > cge.inmet.TINT_STRENGTH
+
+# -- the edges of the colour reading ---------------------------------------------
+# Synthetic arrays, so each threshold of pixel_states, region_state and parse is
+# pinned at its exact value (the gaps a mutation run of cge.py left open).
+
+@pytest.mark.parametrize("colour, state", [
+    ((240, 59, 0), "alerta"), ((240, 60, 0), "iminencia"),       # hue 14.75 | 15
+    ((240, 191, 0), "iminencia"), ((240, 192, 0), "atencao"),    # hue 47.75 | 48
+    ((181, 240, 0), "atencao"), ((180, 240, 0), "observacao"),   # hue 74.75 | 75 (green on top)
+    ((240, 0, 60), "alerta"), ((240, 0, 61), "observacao"),      # hue 345 | 344.75 (magenta)
+    ((200, 139, 139), "alerta"), ((200, 141, 141), "observacao"),  # saturation around 0.3
+    ((90, 0, 0), "alerta"), ((89, 0, 0), "observacao"),          # value around 0.35
+])
+def test_the_hue_saturation_and_value_bounds_of_each_state(colour, state):
+    assert cge.pixel_state(*colour) == state
+
+
+def test_pixel_states_keeps_the_shape_of_the_array():
+    rgb = np.array([[[255, 0, 0], [255, 151, 0]], [[255, 255, 0], [225, 225, 225]]])
+    assert cge.pixel_states(rgb).tolist() == [[3, 2], [1, 0]]
+
+
+def _disc(size: int, x: int, y: int, radius: int, state: str) -> np.ndarray:
+    """A size x size state array, watch everywhere but a disc in the given state."""
+    ys, xs = np.mgrid[0:size, 0:size]
+    states = np.zeros((size, size), dtype=np.int64)
+    states[(xs - x) ** 2 + (ys - y) ** 2 <= radius * radius] = cge.ORDER.index(state)
+    return states
+
+
+def test_a_region_reads_only_the_pixels_inside_its_circle():
+    full = _disc(21, 10, 10, 5, "alerta")
+    assert cge.region_state(full, 10, 10, 5) == "alerta"
+    # The corners of the square around the circle are not inside it.
+    corners = np.full((21, 21), cge.ORDER.index("alerta")) - full
+    assert cge.region_state(corners, 10, 10, 5) == "observacao"
+    # The circle's own rim counts: a ring of radius 5 alone is more than the share.
+    rim = full - _disc(21, 10, 10, 4, "alerta")
+    assert cge.region_state(rim, 10, 10, 5) == "alerta"
+
+
+def test_a_region_on_the_edge_of_the_image_does_not_read_the_other_side():
+    states = np.zeros((20, 30), dtype=np.int64)
+    states[:, -4:] = cge.ORDER.index("alerta")      # the right edge
+    states[-4:, :] = cge.ORDER.index("atencao")     # the bottom edge
+    assert cge.region_state(states, 0, 0, 5) == "observacao"    # top left corner
+    assert cge.region_state(states, 29, 0, 5) == "alerta"
+    assert cge.region_state(states, 0, 19, 5) == "atencao"
+
+
+def test_the_share_of_coloured_pixels_is_a_lower_bound(monkeypatch):
+    # A circle of radius 2 has 13 pixels: 13 x 0.15 = 1.95, so 2 coloured pixels are enough.
+    states = np.zeros((5, 5), dtype=np.int64)
+    states[2, 2] = cge.ORDER.index("iminencia")
+    assert cge.region_state(states, 2, 2, 2) == "observacao"
+    states[2, 3] = cge.ORDER.index("iminencia")
+    assert cge.region_state(states, 2, 2, 2) == "iminencia"
+    # Exactly at the share (1 of the 5 pixels of radius 1 at 0.2) is enough too.
+    monkeypatch.setattr(cge, "COLORED_SHARE", 0.2)
+    one = np.zeros((3, 3), dtype=np.int64)
+    one[1, 1] = cge.ORDER.index("atencao")
+    assert cge.region_state(one, 1, 1, 1) == "atencao"
+
+
+def test_the_most_common_state_wins_and_a_tie_goes_to_the_most_severe():
+    states = np.zeros((5, 5), dtype=np.int64)
+    states[1:4, 1] = cge.ORDER.index("alerta")       # 3 pixels
+    states[1:4, 2:4] = cge.ORDER.index("atencao")    # 6 pixels
+    assert cge.region_state(states, 2, 2, 2) == "atencao"
+    states[1:4, 3] = cge.ORDER.index("alerta")       # now 6 alert, 3 attention
+    assert cge.region_state(states, 2, 2, 2) == "alerta"
+    tie = np.zeros((3, 3), dtype=np.int64)
+    tie[1, 0] = tie[1, 1] = cge.ORDER.index("atencao")
+    tie[0, 1] = tie[2, 1] = cge.ORDER.index("iminencia")
+    assert cge.region_state(tie, 1, 1, 1) == "iminencia"
+
+
+def test_without_the_files_there_are_no_regions(layer):
     _write({"SE": "alerta"})
     layer.reload()
-    land = config.CFG["map"]["land_color"]
-    colours = set(layer.build(ZOOMED).bg_cells.values())
-    alert = cge.STATES["alerta"][0]
-    assert colours == {alert, cge.inmet.tint(alert, land, cge.FILL_STRENGTH)}
-    assert cge.FILL_STRENGTH > cge.inmet.TINT_STRENGTH
+    assert layer.regions
+    store.path("cge", "subprefeituras.json").unlink()
+    assert layer.parse() == ([], None) and layer.regions == []
+
+
+def test_parse_orders_by_severity_and_reads_unknown_states_as_watch(layer):
+    _write({"SE": "alerta", "LA": "atencao", "MO": "iminencia", "PJ": "transbordou", "PI": "atencao"})
+    flagged, when = layer.parse()
+    assert [region["state"] for region in flagged] == ["atencao", "atencao", "iminencia", "alerta"]
+    assert {region["code"] for region in flagged} == {"LA", "PI", "MO", "SE"}
+    by_code = {region["code"]: region for region in layer.regions}
+    assert by_code["PJ"]["state"] == "observacao" and by_code["PJ"]["color"] == cge.STATES["observacao"][0]
+    assert by_code["SE"]["region"] == "SE"     # the name the CGE gave (here the code itself)
+    assert when == pytest.approx(time.time(), abs=60)
+
+
+def test_parse_drops_one_point_rings_and_sums_the_area_of_the_rest(layer):
+    _write({})
+    outlines = {"XX": {"name": "Teste", "rings": [[[0.0, 0.0], [2.0, 0.0], [2.0, 3.0], [0.0, 0.0]],
+                                                 [[5.0, 5.0], [6.0, 5.0], [6.0, 6.0], [5.0, 5.0]],
+                                                 [[9.0, 9.0]]]},
+                "YY": {"name": "Vazia", "rings": [[[1.0, 1.0]]]}}
+    store.write_bytes(store.path("cge", "subprefeituras.json"), json.dumps(outlines).encode())
+    layer.parse()
+    assert [region["code"] for region in layer.regions] == ["XX"]
+    region = layer.regions[0]
+    assert len(region["rings"]) == 2 and region["area"] == pytest.approx(2.0 * 3.0 + 1.0 * 1.0)
+    assert region["region"] == "Teste"
+
+
+def test_a_state_file_without_time_has_no_time(layer):
+    _write({"SE": "alerta"})
+    document = json.loads(store.read_bytes(store.path("cge", "alertas.json")))
+    document["time"] = 0
+    store.write_bytes(store.path("cge", "alertas.json"), json.dumps(document).encode())
+    assert layer.parse()[1] is None
+
+
+def test_a_new_parse_draws_the_cells_again(layer):
+    _write({"SE": "alerta"})
+    layer.parse()
+    generation = layer._generation
+    layer._cells_key = "old"
+    layer.parse()
+    assert layer._generation == generation + 1 and layer._cells_key is None

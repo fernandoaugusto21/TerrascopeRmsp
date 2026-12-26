@@ -10,8 +10,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from terrascope.core import config
-from terrascope.core.view import View
+from terrascope import testing
+from terrascope.api import View
 from terrascope_rmsp import roads_format as fmt
 from terrascope_rmsp import store
 from terrascope_br_core.net import SourceError
@@ -34,8 +34,7 @@ SP_LON, SP_LAT = -46.63, -23.55
 
 @pytest.fixture
 def cache(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
-    monkeypatch.setattr(config, "FETCH_NEW_DATA_FROM_API", True)
+    testing.patch_core(monkeypatch, cache_dir=tmp_path, fetching=True)
     return tmp_path
 
 
@@ -323,7 +322,7 @@ def test_layer_is_off_at_start_and_asks_for_nothing(cache, network):
     assert calls == []
 
 
-def test_first_use_downloads_the_newest_file_and_then_works_offline(cache, network):
+def test_first_use_downloads_the_newest_file_and_then_works_offline(cache, network, monkeypatch):
     calls, _state = network
     layer = _switched_on()
     assert layer.refresh_if_due(force=False) is True
@@ -333,7 +332,7 @@ def test_first_use_downloads_the_newest_file_and_then_works_offline(cache, netwo
     layer.reload()
     assert layer.data_time is not None and layer._road is not None
     # Offline: the cache is read, nothing is asked.
-    config.FETCH_NEW_DATA_FROM_API = False
+    testing.patch_core(monkeypatch, fetching=False)
     calls.clear()
     fresh = _switched_on()
     fresh.reload()
@@ -540,14 +539,11 @@ def _row_width(line):
 @pytest.mark.parametrize("language", ["en", "pt_BR"])
 def test_legend_rows_fit_a_narrow_width(cache, tmp_path, language):
     """The six classes wrap onto short rows (the credits line and the scale bar must stay clear)."""
-    from terrascope.core import i18n
-
-    i18n.activate(language)
-    try:
+    with testing.in_language(language):
         layer = roads.RoadsLayer()
         layer.shown = True
         layer.data_time = time.time()
-        layer._has_drawn = True         # as after a frame with roads in view
+        layer.drawn = True         # as after a frame with roads in view
         lines = layer.legend_lines()
         assert len(lines) == 4          # title, then three rows of two classes
         # The title line is the last line of the block when the sidebar is full (the core then stacks it
@@ -556,26 +552,15 @@ def test_legend_rows_fit_a_narrow_width(cache, tmp_path, language):
         rows = lines[1:]
         assert sum(len(row.legend_items) for row in rows) == len(roads.COLOURS)
         assert all(_row_width(row) <= 32 for row in rows), [_row_width(row) for row in rows]
-    finally:
-        i18n.activate("en")
 
 
-def test_with_line_layers_the_roads_are_lines_one_colour_per_class(cache, tmp_path):
-    if not roads._LINE_LAYERS:
-        pytest.skip("the core has no LayerRender.line_layers")
+def test_the_roads_are_lines_one_colour_per_class(cache, tmp_path):
     layer = _layer_with(tmp_path, cache, {"motorway": [_line([(-46.70, -23.55), (-46.55, -23.55)])],
                                           "tertiary": [_line([(-46.70, -23.56), (-46.55, -23.56)])]})
     render = layer.render(_view(512))
     assert render.markers == []          # lines: the IBGE outlines drawn after this layer cover them
     assert [colour for _lines, colour in render.line_layers] == [roads.COLOURS["motorway"], roads.COLOURS["tertiary"]]
     assert all(len(lines) == 58 and all(len(row) == 108 for row in lines) for lines, _colour in render.line_layers)
-
-
-def test_an_older_core_gets_markers(cache, tmp_path, monkeypatch):
-    monkeypatch.setattr(roads, "_LINE_LAYERS", False)
-    layer = _layer_with(tmp_path, cache, {"motorway": [_line([(-46.70, -23.55), (-46.55, -23.55)])]})
-    render = layer.render(_view(512))
-    assert render.markers and not getattr(render, "line_layers", None)
 
 
 # ---- the area of the RMSP (generator) ----------------------------------------------

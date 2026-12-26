@@ -3,7 +3,7 @@ the gauges are dense around Sao Paulo and cover the map there."""
 
 from __future__ import annotations
 
-from terrascope.core.view import View
+from terrascope.api import View
 
 from terrascope_rmsp.sources import spaguas
 
