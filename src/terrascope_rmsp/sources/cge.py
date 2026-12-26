@@ -521,7 +521,8 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
     source_name = _("CGE-PMSP monitoring")   # it shows more than floods (#27)
     info_title = _("CGE REGION")
     credit = "CGE"   # in the tab's credits; GeoSampa is named by credits() while the outlines show
-    draw_after = ("br_municipios",)   # the CGE edges cover the IBGE city outlines (#14)
+    # The CGE edges cover the IBGE city outlines (#14), and its regions the Sabesp sectors' tint (#25).
+    draw_after = ("br_municipios", "sabesp_pressao")
     refresh_seconds = 300
     stale_after_seconds = 3600
 

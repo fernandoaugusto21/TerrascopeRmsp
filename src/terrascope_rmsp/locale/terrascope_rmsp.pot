@@ -310,3 +310,43 @@ msgstr ""
 msgid "LAST HOUR"
 msgstr ""
 
+#: src/terrascope_rmsp/sources/sabesp.py
+msgid "Sabesp pressure reduction"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py
+msgid "SUPPLY SECTOR"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py
+msgid "no reduction"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py
+#, python-format
+msgid "%d h a day"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py
+msgid "Sectors: Sabesp (ARSESP Deliberation 1.864/2026)"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py
+msgid "no sectors under special operation"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py
+msgid "SECTOR"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py
+msgid "REGIONAL"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py
+msgid "PRESSURE"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py
+msgid "CHECKED"
+msgstr ""
