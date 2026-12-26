@@ -287,11 +287,13 @@ def test_sabesp_and_the_deliberation_are_credited_while_drawn(layer, monkeypatch
     assert layer.credits() == []
 
 
-def test_the_sectors_are_drawn_under_the_radar_and_the_cge_regions():
+def test_the_sectors_are_drawn_under_the_warnings_the_radar_and_the_cge_regions():
     names = testing.layer_order()
     sectors = names.index("sabesp_pressao")
     assert names.index("br_municipios") < sectors < names.index("br_radar")
     assert sectors < names.index("br_pmsp_cge")
+    # #43: an INMET warning is drawn over the sectors, under the city's own CGE regions and radar.
+    assert sectors < names.index("br_inmet_alerts") < names.index("br_pmsp_cge")
 
 
 def test_a_frame_of_the_whole_region_is_quick(layer, monkeypatch):
