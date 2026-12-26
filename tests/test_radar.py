@@ -1,8 +1,10 @@
 """Chuva Online frame decoding, colouring and the stale-data rule."""
 
 import json
+import math
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -166,3 +168,70 @@ def test_the_stored_frame_loses_its_clutter_and_keeps_most_rain():
     kept = radar.drop_clutter(levels)
     assert ((kept > 0) <= (levels > 0)).all()
     assert (kept > 0).sum() >= 0.5 * (levels > 0).sum()
+
+
+# -- gaps found by mutation testing ------------------------------------------------------
+
+def _drop_clutter_pixel_by_pixel(levels):
+    """drop_clutter as a plain loop over the pixels, kept as the reference."""
+    radius = radar.CLUTTER_WINDOW // 2
+    kept = np.zeros_like(levels)
+    for y, x in zip(*np.nonzero(levels)):
+        window = levels[max(0, y - radius):y + radius + 1, max(0, x - radius):x + radius + 1]
+        if (window > 0).sum() >= radar.CLUTTER_SHARE * window.size:
+            kept[y, x] = levels[y, x]
+    return kept
+
+
+@pytest.mark.parametrize("shape, wet", [((40, 40), 0.5), ((23, 61), 0.3), ((7, 5), 0.6), ((1, 12), 0.5)])
+def test_drop_clutter_matches_the_pixel_by_pixel_rule(shape, wet):
+    rng = np.random.default_rng(sum(shape))
+    levels = np.where(rng.random(shape) < wet, rng.integers(1, 50, shape), 0).astype(np.uint8)
+    assert np.array_equal(radar.drop_clutter(levels), _drop_clutter_pixel_by_pixel(levels))
+
+
+def _half_cells_point_by_point(levels, view, supersample=radar.SUPERSAMPLE):
+    """half_cell_levels as a plain loop over the points of each half cell, kept as the reference."""
+    min_lon, min_lat, max_lon, max_lat = radar.BBOX
+    height, width = levels.shape
+    out = np.zeros((view.height * 2, view.width), dtype=np.int64)
+    for row in range(view.height * 2):
+        for col in range(view.width):
+            wet = []
+            for i in range(supersample):
+                lat = view.origin_lat - (row * supersample + i + 0.5) / (view.height * 2 * supersample) * view.lat_span
+                py = math.floor((max_lat - lat) / (max_lat - min_lat) * height)
+                for j in range(supersample):
+                    lon = view.origin_lon + (col * supersample + j + 0.5) / (view.width * supersample) * view.lon_span
+                    lon = (lon + 180.0) % 360.0 - 180.0
+                    px = math.floor((lon - min_lon) / (max_lon - min_lon) * width)
+                    if 0 <= py < height and 0 <= px < width and levels[py, px] > 0:
+                        wet.append(int(levels[py, px]))
+            if len(wet) >= radar.MIN_COVERAGE * supersample * supersample:
+                out[row, col] = round(sum(wet) / len(wet))
+    return out
+
+
+def _box_view(west, north, lon_span, lat_span, width, height):
+    return SimpleNamespace(origin_lon=west, origin_lat=north, lon_span=lon_span, lat_span=lat_span,
+                           width=width, height=height)
+
+
+@pytest.mark.parametrize("view", [
+    _box_view(-47.3, -23.0, 1.2, 1.1, 13, 7),          # the whole box and a margin on every side
+    _box_view(-46.9, -23.4, 0.3, 0.2, 9, 5),           # inside the box
+    _box_view(-46.45, -23.85, 0.4, 0.3, 8, 4),         # over the south-east corner
+])
+def test_half_cell_levels_match_the_point_by_point_rule(view):
+    rng = np.random.default_rng(29)
+    levels = np.where(rng.random((37, 41)) < 0.5, rng.integers(1, 50, (37, 41)), 0).astype(np.uint8)
+    assert np.array_equal(radar.half_cell_levels(levels, view), _half_cells_point_by_point(levels, view))
+
+
+def test_a_view_one_turn_around_the_earth_away_reads_the_same_frame():
+    rng = np.random.default_rng(3)
+    levels = np.where(rng.random((37, 41)) < 0.5, rng.integers(1, 50, (37, 41)), 0).astype(np.uint8)
+    view = _box_view(-47.3, -23.0, 1.2, 1.1, 13, 7)
+    shifted = _box_view(-47.3 + 360.0, -23.0, 1.2, 1.1, 13, 7)
+    halves = radar.half_cell_levels(levels, view)
+    assert halves.any() and np.array_equal(radar.half_cell_levels(levels, shifted), halves)
