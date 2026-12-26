@@ -786,18 +786,18 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
     # -- legend and info box ---------------------------------------------------------
     def legend_key(self):
         return key(*((colour, _(label)) for colour, label in STATES.values()),
-                   (PASSABLE_COLOR, _("≈ flood, passable")), (IMPASSABLE_COLOR, _("≈ flood, impassable")))
+                   (PASSABLE_COLOR, _("passable")), (IMPASSABLE_COLOR, _("impassable")))
 
     def legend_lines(self) -> list[SidebarLine]:
         # The base layer's: title with its on/off switch, then the key or what is wrong. The key is
         # split in two lines (#28): the subprefeituras' states, then the flood points, so the two
-        # groups never share a row.
+        # groups never share a row. The second line names its group (#44).
         lines = SourceLayer.legend_lines(self)
         if lines and lines[-1].legend_items:
             items = lines[-1].legend_items
             states = len(STATES)
             lines[-1:] = [SidebarLine(text="", legend_items=items[:states]),
-                          SidebarLine(text="", legend_items=items[states:])]
+                          SidebarLine(text=_("Floods:"), legend_items=items[states:])]
         return lines
 
     def info_rows(self) -> list[tuple[str, str]]:

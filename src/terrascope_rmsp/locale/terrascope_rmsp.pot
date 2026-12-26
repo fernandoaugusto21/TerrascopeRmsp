@@ -147,11 +147,7 @@ msgid "GeoSampa (CC BY-SA 4.0), City of São Paulo"
 msgstr ""
 
 #: src/terrascope_rmsp/sources/cge.py:749
-msgid "≈ flood, passable"
-msgstr ""
-
-#: src/terrascope_rmsp/sources/cge.py:749
-msgid "≈ flood, impassable"
+msgid "Floods:"
 msgstr ""
 
 #: src/terrascope_rmsp/sources/cge.py:759
