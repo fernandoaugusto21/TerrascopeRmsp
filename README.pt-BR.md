@@ -39,6 +39,7 @@ mapa base, como na aba CLIMA.
 | `br_radar` | T, ou o `ligado \| desligado` da legenda | IAG-USP Chuva Online, radar de 36 km | 10 min | oculta quando o quadro mais recente tem mais de 30 min; desligado, não busca nada e não tem deslizador (a escolha fica guardada entre as execuções) |
 | `br_pmsp_cge` | (chave na legenda) | CGE, estado de risco de alagamento de cada uma das 32 subprefeituras da cidade de São Paulo; contornos do GeoSampa | 5 min (contornos: 30 dias) | a partir do zoom 16; observação / atenção / iminência de transbordamento / alerta, lidos das cores do mapa de alertas do CGE (veja abaixo); estados ocultos quando têm mais de 1 h |
 | `br_viario` | (chave na legenda) | vias do OpenStreetMap dos 39 municípios da Região Metropolitana de São Paulo (ODbL), um arquivo gerado toda semana e publicado como asset de uma release | no máximo uma vez por semana; guardado para uso offline | desligada ao abrir a aba; a partir do zoom 16 autopistas e vias expressas, 64 vias primárias e secundárias, 256 terciárias, 512 ruas locais; uma cor por classe (veja abaixo) |
+| `sabesp_pressao` | (chave na legenda) | Sabesp, setores de abastecimento com redução de pressão (Deliberação ARSESP nº 1.864/2026), o KMZ do mapa de redução | consultado uma vez por dia (If-Modified-Since); guardado para uso offline | desligada ao abrir a aba; cada setor colorido pelas horas de pressão reduzida, contornos cinza, nomes a partir do zoom 512; clique num setor para ver a regional e o horário da redução (veja abaixo) |
 
 Os nomes das camadas mantêm o prefixo `br_` que tinham no TerrascopeBr: a ordem de desenho (por nome, entre os
 pacotes instalados) e as escolhas de ligado/desligado guardadas entre as execuções dependem deles.
@@ -92,6 +93,22 @@ Offline, usa o arquivo do cache.
 Para gerá-lo à mão (com numpy e osmium instalados): `python packaging/roads/build_roads.py --source pbf --pbf
 sudeste-latest.osm.pbf --out out/br-viario-rmsp.npz`. Medidas do arquivo e do custo da camada:
 [`docs/performance-viario.md`](docs/performance-viario.md).
+
+### Redução de pressão da Sabesp
+
+A Deliberação ARSESP nº 1.864/2026 permite à Sabesp reduzir a pressão da água, à noite, em setores de abastecimento
+com infraestrutura limitada. A camada `sabesp_pressao` desenha esses setores a partir do mapa da página da Sabesp
+(https://www.sabesp.com.br/a-sabesp/reducao-pressao): o arquivo `GDN_Setores.kmz` (208 setores em 24/12/2026, cada um
+com nome, regional e operação, como "6 horas - Redução de pressão das 22h às 4h") e as cores da legenda dele
+(`GDN_Setores_legend.json`; sem esse arquivo, valem as cores conhecidas). O GeoJSON ao lado do KMZ tem os acentos
+quebrados (U+FFFD), por isso o KMZ é o lido. Os contornos são afinados a cerca de 22 m (de 119 mil para 77 mil vértices)
+num arquivo de 2 MB no cache.
+
+A camada fica desligada ao abrir a aba: a chave dela fica na sua linha da legenda, e desligada ela não desenha nem
+baixa nada. Ligada, procura um arquivo mais novo uma vez por dia e mantém a última cópia boa quando o site falha. Quando
+o arquivo some (404) ou não tem setor, a legenda diz "nenhum setor em operação especial": o regime é temporário. Os
+setores ficam por baixo do radar e das regiões do CGE, e por cima dos contornos do IBGE. Desenhar uma vista nova leva
+cerca de 50 ms com o arquivo inteiro; um quadro do cache, bem menos de 1 ms.
 
 ### Risco de alagamento do CGE por região
 

@@ -8,7 +8,7 @@ from terrascope_br_core.sources import ibge, inmet
 from terrascope_rmsp.sources import cge, chuva_online, roads, spaguas
 from terrascope_rmsp.tabs import grande_sp_tabs
 
-LAYER_NAMES = {"br_viario", "br_radar", "br_pmsp_cge"}
+LAYER_NAMES = {"br_viario", "br_radar", "br_pmsp_cge", "sabesp_pressao"}
 CORE_LAYER_NAMES = {"br_global_rain", "br_global_temp", "br_ufs", "br_municipios", "br_inmet_alerts"}
 
 
@@ -61,8 +61,8 @@ def test_rain_and_temperature_are_drawn_under_the_iag_radar():
 def test_the_cge_layer_is_drawn_over_the_municipality_outlines():
     names = testing.layer_order()
     assert names.index("br_municipios") < names.index("br_pmsp_cge")
-    assert cge.CgeAlertsLayer.draw_after == ("br_municipios",)
-    assert chuva_online.RadarLayer.draw_after == ("br_global_rain",)
+    assert cge.CgeAlertsLayer.draw_after == ("br_municipios", "sabesp_pressao")
+    assert chuva_online.RadarLayer.draw_after == ("br_global_rain", "sabesp_pressao")
 
 
 def test_sp_aguas_is_inactive_and_asks_nothing(monkeypatch):

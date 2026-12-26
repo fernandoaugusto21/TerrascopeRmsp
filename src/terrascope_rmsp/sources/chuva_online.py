@@ -296,7 +296,8 @@ class RadarLayer(SourceLayer):
     source_name = _("ChuvaOnline IAG-USP (36km)")   # the product and its source (#29)
     info_title = _("RADAR")
     credit = "IAG-USP"
-    draw_after = ("br_global_rain",)   # the IAG-USP radar covers the global rain (TerrascopeBrCore)
+    # The IAG-USP radar covers the global rain (TerrascopeBrCore) and the Sabesp sectors' tint (#25).
+    draw_after = ("br_global_rain", "sabesp_pressao")
     refresh_seconds = 600
     stale_after_seconds = STALE_SECONDS
     fetch_timeout = 30.0
