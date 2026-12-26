@@ -251,7 +251,8 @@ def test_nothing_is_drawn_away_from_the_sectors(layer, monkeypatch):
     _fetch(layer, monkeypatch)
     render = layer.render(View(-43.2, -22.9, 256, 120, 40))   # Rio de Janeiro
     assert render.lines is None and not render.bg_cells and not layer.drawn
-    assert [line.text for line in layer.legend_lines()] == ["Sabesp pressure reduction"], "the key leaves, the switch stays"
+    title, key = layer.legend_lines()                  # #42: the key follows the switch alone
+    assert title.text == "Sabesp pressure reduction" and key.legend_items == layer.legend_key()
 
 
 def test_a_click_inside_a_sector_selects_it_and_the_info_box_says_its_hours(layer, monkeypatch):
