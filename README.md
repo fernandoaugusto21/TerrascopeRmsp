@@ -54,6 +54,11 @@ Each frame is drawn as the core draws its weather radar: every pixel's colour is
 points of the frame (drawn where at least half of them have rain), in the colour of that band. A cell whose halves
 differ is a half block (▀ / ▄); a cell whose halves agree is a background colour, so outlines and names stay on top.
 
+Two filters drop ground clutter before drawing. Near the radar, scattered pixels are dropped when most of their
+neighbourhood is dry. A small static mask (about 500 pixels of the 1000 × 1000 frame: between Barueri and Santana de
+Parnaíba, and near Osasco and Butantã) drops the echoes that the frames show in nearly every frame, dry days included. Rain over
+those pixels is hidden. `packaging/radar/build_clutter_mask.py` rebuilds the mask from saved dry frames.
+
 The Chuva Online site serves only its last ten frames, as ten files that are rewritten as new frames come (no archive).
 The layer keeps every frame it sees in the last hour and its slider steps through them, as the core's radar slider
 does (`[` and `]`, or the mouse on the slider row; the newest frame is the `LIVE` position). The loop uses the core's

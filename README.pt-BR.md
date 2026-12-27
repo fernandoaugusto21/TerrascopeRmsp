@@ -55,6 +55,11 @@ baixo, cada uma a faixa média de 3 x 3 pontos do quadro (desenhada onde ao meno
 faixa. Uma célula com metades diferentes é um meio bloco (▀ / ▄); uma com metades iguais é uma cor de fundo, e os
 contornos e nomes ficam por cima.
 
+Dois filtros tiram o eco de solo antes do desenho. Perto do radar, pixels esparsos saem quando quase toda a vizinhança
+está seca. Uma máscara estática pequena (cerca de 500 pixels do quadro de 1000 × 1000: entre Barueri e Santana de
+Parnaíba, e perto de Osasco e do Butantã) tira os ecos que aparecem em quase todos os quadros, inclusive em dias secos. A chuva sobre esses
+pixels fica escondida. `packaging/radar/build_clutter_mask.py` refaz a máscara a partir de quadros secos salvos.
+
 O site do Chuva Online serve só os seus últimos dez quadros, em dez arquivos que são regravados à medida que chegam
 quadros novos (sem arquivo histórico). A camada guarda todos os quadros que vê na última hora, e o seu deslizador os
 percorre, como o deslizador de radar do core (`[` e `]`, ou o mouse na linha do deslizador; o quadro mais recente é a
