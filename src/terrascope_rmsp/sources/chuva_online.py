@@ -43,6 +43,7 @@ from PIL import Image
 from terrascope.api import LayerRender, Marker, SliderSpec, View, get_path
 
 from terrascope_rmsp import store
+from terrascope_rmsp.sources import radar_clutter
 from terrascope_rmsp._i18n import _
 from terrascope_br_core.base import SourceLayer, key
 from terrascope_br_core.net import SourceError, get
@@ -156,6 +157,31 @@ def drop_clutter(levels: np.ndarray) -> np.ndarray:
     return np.where(rain & (wet >= CLUTTER_SHARE * area), levels, 0).astype(levels.dtype)
 
 
+_fixed_clutter: np.ndarray | None = None
+
+
+def fixed_clutter() -> np.ndarray:
+    """The static ground-clutter mask (#24): pixels where the frames have an echo in nearly every
+    frame, dry days included (buildings and terrain in the beam: between Barueri and Santana de
+    Parnaíba, and near Osasco and Butantã). Built by packaging/radar/build_clutter_mask.py."""
+    global _fixed_clutter
+    if _fixed_clutter is None:
+        mask = np.zeros(radar_clutter.SHAPE, dtype=bool)
+        for row, start, length in radar_clutter.RUNS:
+            mask[row, start:start + length] = True
+        _fixed_clutter = mask
+    return _fixed_clutter
+
+
+def drop_fixed_clutter(levels: np.ndarray) -> np.ndarray:
+    """`levels` without the pixels of the static clutter mask; unchanged when the frame is not of
+    the size the mask was built for (the site changed its images)."""
+    mask = fixed_clutter()
+    if levels.shape != mask.shape:
+        return levels
+    return np.where(mask, 0, levels).astype(levels.dtype)
+
+
 def half_cell_levels(levels: np.ndarray, view: View, supersample: int = SUPERSAMPLE) -> np.ndarray:
     """Band (0 = none) of every HALF terminal cell of the view, shape (2 * height, width):
     row 2*y is the top half of row y, 2*y + 1 its bottom half. Each is read from
@@ -211,8 +237,9 @@ def radar_render(levels: np.ndarray, view: View) -> LayerRender:
 
 
 def frame_arrays(file: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None:
-    """(rgb, mask, levels) of a stored frame (see frame_levels, drop_clutter), or None when it cannot be
-    read. Decoding takes a few tens of milliseconds, so the last DECODED_FRAMES are kept."""
+    """(rgb, mask, levels) of a stored frame (see frame_levels, drop_clutter, drop_fixed_clutter),
+    or None when it cannot be read. Decoding takes a few tens of milliseconds, so the last
+    DECODED_FRAMES are kept."""
     name = str(file)
     if name in _decoded:
         _decoded.move_to_end(name)
@@ -224,7 +251,7 @@ def frame_arrays(file: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None
         rgb, mask = decode_frame(data)
     except (OSError, ValueError):  # not an image, or cut short
         return None
-    arrays = (rgb, mask, drop_clutter(frame_levels(rgb, mask)))
+    arrays = (rgb, mask, drop_fixed_clutter(drop_clutter(frame_levels(rgb, mask))))
     _decoded[name] = arrays
     while len(_decoded) > DECODED_FRAMES:
         _decoded.popitem(last=False)

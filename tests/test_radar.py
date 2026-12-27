@@ -244,3 +244,38 @@ def test_the_first_and_last_pixel_columns_of_the_frame_are_read():
     levels = np.zeros((4, 4), dtype=np.uint8)
     levels[:, 0], levels[:, 3] = 20, 40
     assert radar.half_cell_levels(levels, view).tolist() == [[20, 0, 0, 40]] * 4
+
+
+def _pixel(lon, lat, shape=(1000, 1000)):
+    min_lon, min_lat, max_lon, max_lat = radar.BBOX
+    return (int((max_lat - lat) / (max_lat - min_lat) * shape[0]),
+            int((lon - min_lon) / (max_lon - min_lon) * shape[1]))
+
+
+def test_the_fixed_clutter_west_of_the_city_is_masked_and_the_mask_stays_small():
+    # #24: echoes in every frame of two captures five hours apart, the second one dry.
+    mask = radar.fixed_clutter()
+    assert mask.shape == radar.radar_clutter.SHAPE
+    assert 0 < mask.sum() <= 1000, "about 0.1 % of the frame at most: rain there is hidden"
+    for lon, lat in [(-46.81, -23.483), (-46.792, -23.497)]:   # Barueri / Santana de Parnaíba
+        row, col = _pixel(lon, lat)
+        assert mask[row - 3:row + 4, col - 3:col + 4].any()
+    row, col = _pixel(-46.63, -23.55)                         # the city centre is not masked
+    assert not mask[row - 20:row + 21, col - 20:col + 21].any()
+
+
+def test_drop_fixed_clutter_clears_only_the_masked_pixels():
+    mask = radar.fixed_clutter()
+    levels = np.full(mask.shape, 20, dtype=np.uint8)
+    kept = radar.drop_fixed_clutter(levels)
+    assert kept.dtype == levels.dtype
+    assert not kept[mask].any() and (kept[~mask] == 20).all()
+    other = np.full((800, 800), 20, dtype=np.uint8)            # an image of another size: unchanged
+    assert radar.drop_fixed_clutter(other) is other
+
+
+def test_the_stored_frame_keeps_nearly_all_its_rain_under_the_fixed_mask():
+    levels, _mask = _levels()
+    kept = radar.drop_clutter(levels)
+    fixed = radar.drop_fixed_clutter(kept)
+    assert (fixed > 0).sum() >= 0.99 * (kept > 0).sum()
