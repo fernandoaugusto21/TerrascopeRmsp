@@ -38,12 +38,7 @@ def test_every_source_has_a_credit():
 
 
 def test_the_tab_line_names_every_source_once():
-    # The derived line is the core's (terrascope.core.tabs.tab_attribution); no kit helper for it yet.
-    from terrascope.core import tabs as core_tabs
-    from terrascope.core.registry import build_layers
-
-    tab = next(tab for tab in core_tabs.TABS if tab.name == "grande_sp")
-    line = core_tabs.tab_attribution(tab, build_layers())
+    line = testing.tab_credit_line("grande_sp")
     sources = line.split(", ")
     assert len(sources) == len(set(sources))
     for credit in ("IBGE", "IAG-USP", "INMET", "CGE", "RainViewer", "Open-Meteo", "OpenStreetMap"):
