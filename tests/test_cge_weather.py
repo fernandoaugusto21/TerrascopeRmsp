@@ -209,3 +209,52 @@ class _OpenMeteo(OpenMeteoProvider):
                               forecast_source="Open-Meteo")
 
 
+
+
+# ---- TerrascopeRmsp#53: every field the CGE gives, its own station, INMET superseded ----
+
+
+def test_cge_forecast_days_carry_humidity_and_rain_potential():
+    first = cw.parse_cge_forecast(_read("cge_previsao_estendida.html"))[0]
+    assert (first["humidity_min"], first["humidity_max"]) == (45, 95)
+    assert [part["rain_potential"] for part in first["periods"]] == ["Baixo", "Baixo", "Moderado", "Baixo"]
+    assert first["rain_text"] == "Moderado"                       # the highest of the day
+
+
+def test_cge_station_carries_humidity_pressure_gust_and_rain():
+    reading = cw.parse_cge_station(_read("cge_estacao_503.html"), [], datetime(2026, 11, 21, 8, 30))
+    assert (reading["humidity"], reading["pressure"], reading["gust"], reading["rain_mm"]) == (55.8, 914.2, 19.6, 0.0)
+    bare = cw.parse_cge_station(
+        '<strong>Atual:</strong></td><td><span class="tempmedio">20.0 °C</span></td>', [], datetime(2026, 11, 21))
+    assert not {"humidity", "pressure", "gust", "rain_mm"} & bare.keys()
+
+
+def test_the_capital_does_not_ask_inmet(cache, monkeypatch):
+    asked = _serve(monkeypatch, {**CGE_PAGES, "apiprevmet3": (DATA / "inmet_previsao_3518800.json").read_bytes()})
+    reading = fetch_reading(*SP_CENTRE, [*cw.providers(), *wp.providers(), _World()])
+    assert not any("apiprevmet3" in url or "estacao/proxima" in url for url in asked)
+    assert reading.current_source == "CGE" and "INMET" not in reading.contributors
+
+
+def _write_region(tmp_path, code, name, lat, lon):
+    from terrascope_rmsp import store
+    ring = [[lon - 0.01, lat - 0.01], [lon + 0.01, lat - 0.01], [lon + 0.01, lat + 0.01], [lon - 0.01, lat + 0.01],
+            [lon - 0.01, lat - 0.01]]
+    store.write_bytes(store.path("cge", "subprefeituras.json"),
+                      json.dumps({code: {"name": name, "rings": [ring]}}).encode("utf-8"))
+
+
+def test_a_place_gets_the_station_of_its_subprefeitura(cache, monkeypatch):
+    place = (-23.567, -46.702)
+    _write_region(cache, "PI", "Pinheiros", *place)
+    asked = _serve(monkeypatch, {**CGE_PAGES, "estacoes-meteorologicas": (DATA / "cge_estacoes.html").read_bytes()})
+    reading = cw.CgeProvider().fetch(*place)
+    assert any("POSTO=1000635" in url for url in asked) and reading.current_source == "CGE Pinheiros"
+    assert cw.region_at(*SP_CENTRE) is None
+
+
+def test_without_the_outlines_the_station_is_the_se(cache, monkeypatch):
+    asked = _serve(monkeypatch, CGE_PAGES)
+    reading = cw.CgeProvider().fetch(*SP_CENTRE)
+    assert any(f"POSTO={cw.CGE_STATION}" in url for url in asked) and reading.current_source == ""
+    assert not any("estacoes-meteorologicas" in url for url in asked)

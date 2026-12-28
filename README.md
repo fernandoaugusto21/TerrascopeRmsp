@@ -142,10 +142,14 @@ By region, the layer also shows:
 ## City weather of the capital
 
 This package registers a weather provider (`terrascope.weather_providers`, name `rmsp`) for the municipality of São
-Paulo: the CGE (the city hall's weather centre), with the current conditions of its station at the Sé and its
-extended forecast (today and two days, with night, morning, afternoon and evening). It has a higher priority than
-TerrascopeBrCore's INMET provider, which covers the rest of Brazil and answers for the capital when the CGE fails.
-Without this package, the capital gets INMET like every municipality.
+Paulo: the CGE (the city hall's weather centre), with the current conditions of the station of the place's
+subprefeitura (found in the outlines the CGE layer keeps, the Sé's when the subprefeitura has none or the outlines are
+not downloaded yet: temperature, wind, gust, humidity, pressure and the rain since the station's daily reset) and its
+extended forecast (today and two days, with night, morning, afternoon and evening, the humidity range and each part's
+rain potential, "PT"). It has a higher priority than TerrascopeBrCore's INMET provider and supersedes it: in the
+capital INMET is not asked while the CGE answers, and Open-Meteo fills what the CGE lacks (the hourly temperature and
+rain, the feels-like temperature, the sunrise and sunset). INMET covers the rest of Brazil and answers for the capital
+when the CGE fails. Without this package, the capital gets INMET like every municipality.
 
 ## Cache and settings
 
