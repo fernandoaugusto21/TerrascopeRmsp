@@ -62,7 +62,9 @@ from terrascope_rmsp._i18n import N_, _, ngettext
 from terrascope_br_core.base import SourceLayer, key
 from terrascope_br_core.geo import Ring, draw_outlines, view_key
 from terrascope_br_core.net import SourceError, get
-from terrascope_br_core.sources import inmet
+from terrascope_br_core.sources import inmet, municipalities
+from terrascope_br_core.sources.global_weather import BRAZIL_COUNTRY, GlobalTempLayer
+from terrascope_br_core.sources.weather_providers import SAO_PAULO
 
 PAGE_URL = "https://www.cgesp.org/v3/mapas.jsp?arq=alertas"
 IMAGE_URL = "https://www.cgesp.org/cgesp/mapa_sp_geoserver.png"
@@ -289,6 +291,9 @@ PASSABLE_COLOR = "#ffd60a"
 IMPASSABLE_COLOR = "#ff3b30"
 LABEL_COLOR = "#c9d1d9"
 LABEL_MIN_ZOOM = 128.0              # the city is about 50 cells wide: room for the names
+CITY_LAYER = GlobalTempLayer.name   # the city temperature labels of the tab (TerrascopeBrCore)
+CITY_NAME = "São Paulo"
+CITY_POINT = (-46.6339, -23.5503)   # the Sé (lon, lat), while the IBGE label point is not known
 FLOOD_ROWS = 3                      # flood points listed in the info box, then "+K more"
 NBSP = "\u00a0"                    # a number stays with its unit, and a count with its word
 # The CGE writes streets and districts in capitals; title case keeps these particles lower case.
@@ -501,6 +506,19 @@ def _modified(headers: dict) -> float:
             except (TypeError, ValueError):
                 break
     return time.time()
+
+
+def city_item() -> dict:
+    """The city of São Paulo as an item of CITY_LAYER, what a click on its label
+    selects (#59). The point is the IBGE municipality's label point once
+    TerrascopeBrCore has worked out the places of SP (from its MARKER_MIN_ZOOM on),
+    so the label on the map is the one selected; before that it is the Sé. The
+    selected city is placed before the others, so either point gets the label."""
+    for lon, lat, code, population, capital, _area in municipalities.ready_places("SP") or ():
+        if code == SAO_PAULO:
+            name = municipalities.names().get(code, (CITY_NAME, "SP"))[0]
+            return GlobalTempLayer.city_item((lon, lat, name, capital, population, f"{BRAZIL_COUNTRY} · SP"))
+    return GlobalTempLayer.city_item((*CITY_POINT, CITY_NAME, True, None, f"{BRAZIL_COUNTRY} · SP"))
 
 
 class CgeAlertsLayer(inmet.InmetAlertsLayer):
@@ -769,6 +787,15 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
                 seen.add(id(item))
                 unique.append((distance, item))
         return unique
+
+    def linked_selection(self, item) -> list[tuple[str, object]]:
+        """A subprefeitura, picked by its name or its flood mark, is part of the
+        city of São Paulo: the city is selected with it (#59), so its label is
+        drawn selected and the forecast box shows the city. The info box keeps
+        the region, with the reading of its own CGE station."""
+        if isinstance(item, dict) and item.get("code"):
+            return [(CITY_LAYER, city_item())]
+        return []
 
     def credits(self) -> list[str]:
         """The outlines' source and licence while they are drawn (see the core's

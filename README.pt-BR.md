@@ -153,7 +153,10 @@ de fora. O horário dos dados é o `Last-Modified` da imagem. Uma mudança no vi
 Por região, a camada também mostra:
 
 - **O nome** de cada subprefeitura (com a grafia do próprio CGE), a partir do zoom 128; um nome que cobriria outro
-  fica de fora. Clicar em um nome abre a região na caixa de informações.
+  fica de fora. Clicar em um nome, ou numa marca de alagamento, abre a região na caixa de informações e seleciona
+  também a cidade de São Paulo (#59): o rótulo de temperatura dela aparece selecionado e a caixa de previsão mostra
+  a cidade, como um clique nesse rótulo faz. Um clique em outro lugar limpa as duas; um clique no rótulo da cidade
+  seleciona só a cidade.
 - **Os pontos de alagamento do dia** (`alagamentos.jsp`, lido a cada 5 minutos junto com os estados): o CGE os lista
   por região, sem posição, então uma região com pontos ativos ganha `≈<número>` depois do nome (só a marca, abaixo do
   zoom 128), em vermelho quando um deles está intransitável e em amarelo quando estão transitáveis. A caixa de
