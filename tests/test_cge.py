@@ -465,7 +465,7 @@ def test_region_details_read_the_station_and_the_city_forecast(monkeypatch):
 
     pages = {cge.STATIONS_URL: STATIONS_PAGE, cge.STATION_URL.format(post="503"): STATION_503,
              wp.CGE_FORECAST_URL: FORECAST_PAGE}
-    monkeypatch.setattr(wp, "_page", lambda url, keep: pages[url])
+    monkeypatch.setattr(wp, "cached_page", lambda url, keep: pages[url])
     forecast_day = wp.parse_cge_forecast(FORECAST_PAGE)[0]["date"]
     now = datetime.fromisoformat(forecast_day + "T10:00").replace(tzinfo=wp.SAO_PAULO_TIME)
     station, forecast = cge.region_details("SE", now)
@@ -534,7 +534,7 @@ def test_today_and_tomorrow_are_matched_by_date(monkeypatch):
     from terrascope_rmsp.sources import cge_weather as wp
 
     pages = {cge.STATIONS_URL: STATIONS_PAGE, wp.CGE_FORECAST_URL: FORECAST_PAGE}
-    monkeypatch.setattr(wp, "_page", lambda url, keep: pages[url])
+    monkeypatch.setattr(wp, "cached_page", lambda url, keep: pages[url])
     first = datetime.fromisoformat(wp.parse_cge_forecast(FORECAST_PAGE)[0]["date"] + "T21:00")
     evening_before = (first - timedelta(days=1)).replace(tzinfo=wp.SAO_PAULO_TIME)
     _station, forecast = cge.region_details("CV", evening_before)   # the forecast starts tomorrow
