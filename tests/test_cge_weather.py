@@ -75,7 +75,7 @@ def cache(tmp_path, monkeypatch):
     testing.patch_core(monkeypatch, cache_dir=tmp_path)
     ibge._parsed.clear()
     wp._found.clear()
-    wp._pages.clear()
+    wp.clear_page_cache()
     wp._refused.clear()
     monkeypatch.delenv(wp.TOKEN_ENV, raising=False)
     testing.patch_core(monkeypatch, config_dir=tmp_path / "config")

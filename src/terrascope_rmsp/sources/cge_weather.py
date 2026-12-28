@@ -25,9 +25,9 @@ from terrascope_br_core.sources.weather_providers import (
     SAO_PAULO,
     SAO_PAULO_TIME,
     _number,
-    _page,
     _plain,
     _worst,
+    cached_page,
     compass_degrees,
     municipality_at,
     period,
@@ -143,11 +143,11 @@ class CgeProvider(WeatherProvider):
     def fetch(self, latitude: float, longitude: float) -> WeatherReading:
         forecast, current, errors = [], None, []
         try:
-            forecast = parse_cge_forecast(_page(CGE_FORECAST_URL, CGE_FORECAST_SECONDS))
+            forecast = parse_cge_forecast(cached_page(CGE_FORECAST_URL, CGE_FORECAST_SECONDS))
         except (WeatherFetchError, ValueError) as error:
             errors.append(f"forecast: {error}")
         try:
-            page = _page(CGE_STATION_URL.format(station=CGE_STATION), CGE_CURRENT_SECONDS)
+            page = cached_page(CGE_STATION_URL.format(station=CGE_STATION), CGE_CURRENT_SECONDS)
             current = parse_cge_station(page, forecast, datetime.now(SAO_PAULO_TIME))
         except (WeatherFetchError, ValueError) as error:
             errors.append(f"station: {error}")

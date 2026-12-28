@@ -134,7 +134,7 @@ def test_the_station_row_keeps_each_number_with_its_unit(monkeypatch):
     from terrascope_rmsp.sources import cge_weather as wp
 
     reading = {"temperature": 21.9, "windspeed": 3.0}
-    monkeypatch.setattr(wp, "_page", lambda url, keep: "")
+    monkeypatch.setattr(wp, "cached_page", lambda url, keep: "")
     monkeypatch.setattr(cge, "parse_station_list", lambda page: {"SE": "503"})
     monkeypatch.setattr(wp, "parse_cge_station", lambda page, forecast, now: reading)
     monkeypatch.setattr(wp, "_station_value", lambda page, label: "16,0")
@@ -151,7 +151,7 @@ def test_no_forecast_is_read_as_unavailable(monkeypatch):
     def broken(url, keep):
         raise wp.WeatherFetchError("down")
 
-    monkeypatch.setattr(wp, "_page", broken)
+    monkeypatch.setattr(wp, "cached_page", broken)
     station, rows = cge.region_details("CV", datetime(2026, 11, 23, 10, 0))
     assert rows == [(cge._("FORECAST"), cge._("forecast unavailable"))]
 

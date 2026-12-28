@@ -470,14 +470,14 @@ def region_details(code: str, now: datetime | None = None) -> tuple[str, list[tu
     now = now or datetime.now(wp.SAO_PAULO_TIME)
     forecast: list[dict] = []
     try:
-        forecast = wp.parse_cge_forecast(wp._page(wp.CGE_FORECAST_URL, wp.CGE_FORECAST_SECONDS))
+        forecast = wp.parse_cge_forecast(wp.cached_page(wp.CGE_FORECAST_URL, wp.CGE_FORECAST_SECONDS))
     except (wp.WeatherFetchError, ValueError):
         pass
     station = _("no CGE station in this region")
     try:
-        post = parse_station_list(wp._page(STATIONS_URL, STATIONS_SECONDS)).get(code)
+        post = parse_station_list(wp.cached_page(STATIONS_URL, STATIONS_SECONDS)).get(code)
         if post:
-            page = wp._page(STATION_URL.format(post=post), STATION_SECONDS)
+            page = wp.cached_page(STATION_URL.format(post=post), STATION_SECONDS)
             reading = wp.parse_cge_station(page, forecast, now)
             rain = wp._number(wp._station_value(page, "Per. Atual"))
             parts = [_number_text(reading["temperature"], "°C")]
