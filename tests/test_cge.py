@@ -711,3 +711,51 @@ def test_a_new_parse_draws_the_cells_again(layer):
     layer._cells_key = "old"
     layer.parse()
     assert layer._generation == generation + 1 and layer._cells_key is None
+
+
+# ---- the city of São Paulo selected with a region (#59) -----------------------------
+
+def test_a_region_links_the_city_at_the_se_while_the_ibge_point_is_unknown(layer, monkeypatch):
+    from terrascope_br_core.sources import municipalities
+    monkeypatch.setattr(municipalities, "ready_places", lambda state: None)
+    _write({"SE": "alerta"})
+    layer.reload()
+    region = next(item for item in layer.regions if item["code"] == "SE")
+    [(name, city)] = layer.linked_selection(region)
+    assert name == "br_global_temp"
+    assert city["name"] == "São Paulo" and city["country"] == "Brazil · SP"
+    assert (city["longitude"], city["latitude"]) == cge.CITY_POINT
+    assert layer.linked_selection(None) == [] and layer.linked_selection({"region": "x"}) == []
+
+
+def test_the_linked_city_is_the_ibge_label_once_the_places_of_sp_are_known(monkeypatch):
+    from terrascope_br_core.sources import municipalities
+    from terrascope_br_core.sources.global_weather import GlobalTempLayer
+    seat = (-46.65, -23.57, "3550308", 11_000_000, True, 1.0)
+    monkeypatch.setattr(municipalities, "ready_places",
+                        lambda state: [(-46.5, -23.4, "3518800", 1_000_000, False, 1.0), seat])
+    monkeypatch.setattr(municipalities, "names", lambda: {"3550308": ("São Paulo", "SP")})
+    city = cge.city_item()
+    # The same item a click on the label selects: same key, so that label is drawn selected.
+    assert city == GlobalTempLayer.city_item((-46.65, -23.57, "São Paulo", True, 11_000_000, "Brazil · SP"))
+
+
+def test_clicking_a_region_selects_the_city_and_clicking_elsewhere_clears_both(layer, monkeypatch):
+    from terrascope.core.world import WorldMap
+    from terrascope_br_core.sources import municipalities
+    from terrascope_br_core.sources.global_weather import GlobalTempLayer
+    monkeypatch.setattr(municipalities, "ready_places", lambda state: None)
+    _write({"SE": "alerta"})
+    layer.reload()
+    render = layer.build(CITY)
+    layer.last_markers = render.markers
+    mark = next(marker for marker in render.markers if marker.item["code"] == "SE")
+    city = GlobalTempLayer()
+    city.enabled = True
+    world = WorldMap([], [city, layer])
+    world.select_at(mark.x, mark.y)
+    assert layer.selected["code"] == "SE"
+    assert city.selected["name"] == "São Paulo"
+    assert world.selected_layer is layer     # the info box shows the region
+    world.select_at(0, 0)
+    assert layer.selected is None and city.selected is None
