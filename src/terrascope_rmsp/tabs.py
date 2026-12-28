@@ -27,6 +27,8 @@ def grande_sp_tabs() -> list[dict]:
                 "br_viario",
                 "br_ufs",
                 "br_municipios",
+                "geosampa_piscinoes",
+                "sabesp_mananciais",
                 "sabesp_pressao",
                 "br_radar",
                 "br_inmet_alerts",

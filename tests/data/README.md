@@ -9,3 +9,10 @@ Maria/Vila Guilherme made "ativo-transitavel" and the Pirituba/Jaraguá point "a
 point of a past day reads as inactive. `cge_alagamentos_vazio.html`: the same page on 2026-11-22, a day with no
 flood. `cge_estacoes.html`: the station links of `https://www.cgesp.org/v3/estacoes-meteorologicas.jsp`, captured
 on 2026-11-22.
+
+`mananciais_sistemas.json`, `mananciais_postos.json`, `mananciais_resumo_28122026.json` and
+`mananciais_ultima_data.json`: Sabesp's reservoir portal API (`https://mananciais.sabesp.com.br/api/v4/sistemas`,
+`/postos`, `/sistemas/dados/resumo-diario/2026-12-28` and `/dados/ultima-data`), captured on 2026-12-28; written
+back without spaces, the content unchanged. `geosampa_piscinoes.json`: GeoSampa's
+`geoportal:reservatorio_amortecimento` (WFS 2.0.0, GeoJSON, EPSG:4326), captured on 2026-12-28; the coordinates
+rounded to 6 decimals and the collection's count, time stamp and CRS members removed.
