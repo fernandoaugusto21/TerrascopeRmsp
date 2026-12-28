@@ -186,8 +186,8 @@ def _inside(lon: float, lat: float, points: np.ndarray) -> bool:
 
 
 class SabespSectorsLayer(SourceLayer):
-    # Drawn under the radar and the CGE regions, which name it in their draw_after; over the
-    # IBGE outlines, which come earlier by name (br_municipios).
+    # Drawn under the INMET warnings (#43), the radar and the CGE regions, which name it in their
+    # draw_after; over the IBGE outlines, which come earlier by name (br_municipios).
     name = "sabesp_pressao"
     toggle_key = ""                              # the legend line switches it (every letter is taken)
     switch_action = "sabesp_pressao.toggle"
