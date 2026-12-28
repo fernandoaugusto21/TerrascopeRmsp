@@ -144,10 +144,14 @@ Por região, a camada também mostra:
 ## Clima da capital
 
 Este pacote registra um provedor de clima (`terrascope.weather_providers`, nome `rmsp`) para o município de São Paulo:
-o CGE (o centro de meteorologia da prefeitura), com as condições atuais da estação da Sé e a previsão estendida (hoje
-e mais dois dias, com madrugada, manhã, tarde e noite). Ele tem prioridade maior que o provedor do INMET do
-TerrascopeBrCore, que cobre o resto do Brasil e responde pela capital quando o CGE falha. Sem este pacote, a capital
-recebe o INMET como qualquer município.
+o CGE (o centro de meteorologia da prefeitura), com as condições atuais da estação da subprefeitura do lugar
+(encontrada nos contornos que a camada do CGE guarda; a da Sé quando a subprefeitura não tem estação ou os contornos
+ainda não foram baixados: temperatura, vento, rajada, umidade, pressão e a chuva desde o zeramento diário da estação) e
+a previsão estendida (hoje e mais dois dias, com madrugada, manhã, tarde e noite, a faixa de umidade e o potencial de
+chuva, "PT", de cada período). Ele tem prioridade maior que o provedor do INMET do TerrascopeBrCore e o substitui: na
+capital o INMET não é consultado enquanto o CGE responde, e o Open-Meteo preenche o que falta ao CGE (a temperatura e a
+chuva por hora, a sensação térmica, o nascer e o pôr do sol). O INMET cobre o resto do Brasil e responde pela capital
+quando o CGE falha. Sem este pacote, a capital recebe o INMET como qualquer município.
 
 ## Cache e configurações
 
