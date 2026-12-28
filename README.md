@@ -40,6 +40,8 @@ names, as on the WEATHER tab.
 | `br_pmsp_cge` | (legend switch) | CGE, flood-risk state of each of the 32 subprefeituras of the city of São Paulo; outlines from GeoSampa | 5 min (outlines: 30 days) | from zoom 16 on; watch / attention / overflow imminent / alert, read from the colours of the CGE alert map (see below); states hidden when over 1 h old |
 | `br_viario` | (legend switch) | OpenStreetMap roads of the 39 municipalities of the Região Metropolitana de São Paulo (ODbL), a file built weekly and published as a release asset | once a week at most; kept for offline use | off when the tab opens; from zoom 16 motorways and trunk roads, 64 primary and secondary, 256 tertiary, 512 local streets; one colour per class (see below) |
 | `sabesp_pressao` | (legend switch) | Sabesp, the water supply sectors under pressure reduction (ARSESP Deliberation 1.864/2026), the KMZ of its reduction map | checked once a day (If-Modified-Since); kept for offline use | off when the tab opens; each sector tinted with its hours of reduced pressure, grey outlines, names from zoom 512; click a sector for its regional and reduction window (see below) |
+| `sabesp_mananciais` | (legend switch) | Sabesp's reservoir portal (mananciais.sabesp.com.br), public JSON API: useful volume, the day's change and rain, the month's rain against its mean, per production system | every hour while on (the data change once a day; systems and stations once a week); kept for offline use | off when the tab opens; one mark per system at its dam, coloured by volume (below 20%, 20–40%, 40–60%, 60% or more), with its name and volume; click for the day's figures (see below) |
+| `geosampa_piscinoes` | (legend switch) | GeoSampa `geoportal:reservatorio_amortecimento` (WFS, CC BY-SA 4.0): the 72 detention reservoirs (piscinões) of the city of São Paulo | 30 days; kept for offline use | off when the tab opens; outlines always, marks from zoom 128, names from 1024; click for the volume, stream, basin, who runs it and whether it is monitored in real time |
 
 The layer names keep the `br_` prefix they had in TerrascopeBr: the draw order (sorted by name across the installed
 packages) and the on/off choices kept between runs depend on them.
@@ -96,6 +98,28 @@ once a week. Offline, the cached file is used.
 To build it by hand (with numpy and osmium installed): `python packaging/roads/build_roads.py --source pbf --pbf
 sudeste-latest.osm.pbf --out out/br-viario-rmsp.npz`.
 Measurements of the file and of the layer's cost: [`docs/performance-viario.md`](docs/performance-viario.md).
+
+### Sanitation group
+
+Three layers make up the sanitation group (#45): the detention reservoirs (`geosampa_piscinoes`), the supply systems
+(`sabesp_mananciais`) and the sectors under pressure reduction (`sabesp_pressao`). Their legend titles start with
+"Sanitation ·", and they come one after the other in the draw order and in the legend: `geosampa_piscinoes` sorts
+after the `br_` layers and before the `sabesp_` ones, and `sabesp_mananciais` names it in its `draw_after`. All three
+are off when the tab opens. Urban drainage is part of basic sanitation in Brazilian law (Lei 11.445/2007, art. 3, I,
+d), hence the reservoirs.
+
+**Supply systems.** Sabesp's reservoir portal reads a public JSON API with no key. The layer asks
+`dados/ultima-data` for the day of the latest data, then `sistemas/dados/resumo-diario/<day>` for each system's
+useful volume (% and hm³), its change over the day, the day's rain and the month's rain against the month's
+historical mean. `sistemas` and `postos` give each system's stations and their coordinates; they are kept a week. A
+system is drawn at one of its dams: the Cantareira at Paiva Castro (Mairiporã), its last reservoir and the one inside
+the RMSP, the others at their main reservoir. The aggregate "Sistema Integrado Metropolitano" and "Cantareira
+Velho" are left out. A volume above 100% is shown as it comes (Cotia, 102.3% on 2026-12-28). The portal publishes no
+terms of use; the layer asks little (two small answers an hour while it is on) and names Sabesp.
+
+**Detention reservoirs.** GeoSampa's WFS gives each reservoir's polygon, name, code, volume, stream, basin,
+subprefeitura, who runs it (the City or the State) and whether it is monitored in real time. The layer covers the city
+of São Paulo only, as GeoSampa does.
 
 ### Sabesp pressure reduction
 

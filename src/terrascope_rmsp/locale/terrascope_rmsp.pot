@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 15:19-0300\n"
+"POT-Creation-Date: 2026-12-28 18:55-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,11 +17,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: src/terrascope_rmsp/tabs.py:27
+#: src/terrascope_rmsp/tabs.py:18
 msgid "GRANDE SP"
 msgstr ""
 
-#: src/terrascope_rmsp/tabs.py:29
+#: src/terrascope_rmsp/tabs.py:20
 msgid "Greater São Paulo: roads, the IAG-USP radar, CGE flooding and city weather, with municipality outlines, INMET warnings and rain and temperature"
 msgstr ""
 
@@ -41,96 +41,97 @@ msgstr ""
 msgid "alert"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:275
-#: src/terrascope_rmsp/sources/cge.py:282
+#: src/terrascope_rmsp/sources/cge.py:279
+#: src/terrascope_rmsp/sources/cge.py:286
 msgid "Centre"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:276
-#: src/terrascope_rmsp/sources/cge.py:282
+#: src/terrascope_rmsp/sources/cge.py:280
+#: src/terrascope_rmsp/sources/cge.py:286
 msgid "North zone"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:277
-#: src/terrascope_rmsp/sources/cge.py:282
+#: src/terrascope_rmsp/sources/cge.py:281
+#: src/terrascope_rmsp/sources/cge.py:286
 msgid "West zone"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:278
-#: src/terrascope_rmsp/sources/cge.py:283
+#: src/terrascope_rmsp/sources/cge.py:282
+#: src/terrascope_rmsp/sources/cge.py:287
 msgid "South zone"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:279
 #: src/terrascope_rmsp/sources/cge.py:283
+#: src/terrascope_rmsp/sources/cge.py:287
 msgid "East zone"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:333
+#: src/terrascope_rmsp/sources/cge.py:337
 msgid "active"
 msgid_plural "active"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/terrascope_rmsp/sources/cge.py:334
+#: src/terrascope_rmsp/sources/cge.py:338
 msgid "none active"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:335
+#: src/terrascope_rmsp/sources/cge.py:339
 msgid "today"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:340
+#: src/terrascope_rmsp/sources/cge.py:344
+#: src/terrascope_rmsp/sources/cge.py:789
 msgid "passable"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:340
+#: src/terrascope_rmsp/sources/cge.py:344
+#: src/terrascope_rmsp/sources/cge.py:789
 msgid "impassable"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:342
+#: src/terrascope_rmsp/sources/cge.py:346
 msgid "(over)"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:461
+#: src/terrascope_rmsp/sources/cge.py:456
 msgid "TODAY"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:461
+#: src/terrascope_rmsp/sources/cge.py:456
 msgid "TOMORROW"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:466
+#: src/terrascope_rmsp/sources/cge.py:461
 msgid "(whole city)"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:477
-#: src/terrascope_rmsp/sources/cge.py:500
-#: src/terrascope_rmsp/sources/cge.py:767
-#: src/terrascope_rmsp/sources/cge.py:801
-#: src/terrascope_rmsp/sources/cge.py:811
-msgid "FORECAST"
-msgstr ""
-
-#: src/terrascope_rmsp/sources/cge.py:484
+#: src/terrascope_rmsp/sources/cge.py:476
 msgid "no CGE station in this region"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:493
+#: src/terrascope_rmsp/sources/cge.py:485
 #, python-format
 msgid "rain %s"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:495
+#: src/terrascope_rmsp/sources/cge.py:487
 #, python-format
 msgid "wind %s"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:498
+#: src/terrascope_rmsp/sources/cge.py:490
 msgid "station unavailable"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:500
+#: src/terrascope_rmsp/sources/cge.py:492
+#: src/terrascope_rmsp/sources/cge.py:815
+#: src/terrascope_rmsp/sources/cge.py:849
+#: src/terrascope_rmsp/sources/cge.py:859
+msgid "FORECAST"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/cge.py:492
 msgid "forecast unavailable"
 msgstr ""
 
@@ -142,119 +143,298 @@ msgstr ""
 msgid "CGE REGION"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:740
+#: src/terrascope_rmsp/sources/cge.py:780
+#: src/terrascope_rmsp/sources/piscinoes.py:235
 msgid "GeoSampa (CC BY-SA 4.0), City of São Paulo"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:749
+#: src/terrascope_rmsp/sources/cge.py:800
 msgid "Floods:"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:759
-#: src/terrascope_rmsp/sources/cge.py:774
+#: src/terrascope_rmsp/sources/cge.py:807
+#: src/terrascope_rmsp/sources/cge.py:822
+#: src/terrascope_rmsp/sources/mananciais.py:243
+#: src/terrascope_rmsp/sources/mananciais.py:293
+#: src/terrascope_rmsp/sources/mananciais.py:296
+#: src/terrascope_rmsp/sources/mananciais.py:307
+#: src/terrascope_rmsp/sources/mananciais.py:314
+#: src/terrascope_rmsp/sources/piscinoes.py:100
+#: src/terrascope_rmsp/sources/piscinoes.py:245
+#: src/terrascope_rmsp/sources/sabesp.py:403
 #: src/terrascope_rmsp/sources/spaguas.py:144
 msgid "N/A"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:760
+#: src/terrascope_rmsp/sources/cge.py:808
+#: src/terrascope_rmsp/sources/piscinoes.py:254
 msgid "REGION"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:762
+#: src/terrascope_rmsp/sources/cge.py:810
 msgid "ZONE"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:763
+#: src/terrascope_rmsp/sources/cge.py:811
 msgid "STATE"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:766
+#: src/terrascope_rmsp/sources/cge.py:814
 #: src/terrascope_rmsp/sources/spaguas.py:148
 msgid "STATION"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:766
-#: src/terrascope_rmsp/sources/cge.py:767
+#: src/terrascope_rmsp/sources/cge.py:814
+#: src/terrascope_rmsp/sources/cge.py:815
 msgid "loading…"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:768
+#: src/terrascope_rmsp/sources/cge.py:816
+#: src/terrascope_rmsp/sources/piscinoes.py:261
 #: src/terrascope_rmsp/sources/spaguas.py:152
 msgid "UPDATED"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:769
+#: src/terrascope_rmsp/sources/cge.py:817
+#: src/terrascope_rmsp/sources/mananciais.py:315
+#: src/terrascope_rmsp/sources/piscinoes.py:262
+#: src/terrascope_rmsp/sources/sabesp.py:405
 msgid "SOURCE"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:774
-#: src/terrascope_rmsp/sources/cge.py:778
-#: src/terrascope_rmsp/sources/cge.py:779
+#: src/terrascope_rmsp/sources/cge.py:822
+#: src/terrascope_rmsp/sources/cge.py:826
+#: src/terrascope_rmsp/sources/cge.py:827
 msgid "FLOODS"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:778
+#: src/terrascope_rmsp/sources/cge.py:826
 msgid "none today"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:786
+#: src/terrascope_rmsp/sources/cge.py:834
 msgid "more"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:801
+#: src/terrascope_rmsp/sources/cge.py:849
 msgid "offline"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:810
-#: src/terrascope_rmsp/sources/cge.py:811
+#: src/terrascope_rmsp/sources/cge.py:858
+#: src/terrascope_rmsp/sources/cge.py:859
 msgid "unavailable"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/chuva_online.py:253
+#: src/terrascope_rmsp/sources/chuva_online.py:323
 msgid "ChuvaOnline IAG-USP (36km)"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/chuva_online.py:254
-#: src/terrascope_rmsp/sources/chuva_online.py:393
-#: src/terrascope_rmsp/sources/chuva_online.py:398
-#: src/terrascope_rmsp/sources/chuva_online.py:400
+#: src/terrascope_rmsp/sources/chuva_online.py:324
+#: src/terrascope_rmsp/sources/chuva_online.py:497
+#: src/terrascope_rmsp/sources/chuva_online.py:503
 msgid "RADAR"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/chuva_online.py:396
+#: src/terrascope_rmsp/sources/chuva_online.py:500
 msgid "LIVE"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/roads.py:65
+#: src/terrascope_rmsp/sources/mananciais.py:62
+msgid "below 20%"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/mananciais.py:63
+msgid "20–40%"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/mananciais.py:64
+msgid "40–60%"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/mananciais.py:65
+#, python-format
+msgid "60% or more"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/mananciais.py:163
+msgid "Sanitation · reservoirs (Sabesp)"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/mananciais.py:164
+msgid "SUPPLY SYSTEM"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/mananciais.py:283
+msgid "Reservoirs: Sabesp (mananciais.sabesp.com.br)"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/mananciais.py:293
+msgid "SYSTEM"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/mananciais.py:293
+msgid "DAM"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/mananciais.py:296
+#: src/terrascope_rmsp/sources/mananciais.py:301
+#: src/terrascope_rmsp/sources/piscinoes.py:248
+msgid "VOLUME"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/mananciais.py:305
+msgid "CHANGE"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/mananciais.py:305
+#, python-format
+msgid "%s points in the day"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/mananciais.py:307
+msgid "RAIN"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/mananciais.py:312
+#, python-format
+msgid "(mean %s mm)"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/mananciais.py:313
+msgid "RAIN MONTH"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/mananciais.py:314
+msgid "DATA OF"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/piscinoes.py:108
+msgid "City of São Paulo"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/piscinoes.py:108
+msgid "State of São Paulo"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/piscinoes.py:117
+msgid "Sanitation · detention reservoirs (GeoSampa)"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/piscinoes.py:118
+msgid "DETENTION RESERVOIR"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/piscinoes.py:239
+msgid "detention reservoir"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/piscinoes.py:245
+msgid "RESERVOIR"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/piscinoes.py:247
+msgid "CODE"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/piscinoes.py:250
+msgid "STREAM"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/piscinoes.py:252
+msgid "BASIN"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/piscinoes.py:256
+msgid "RUN BY"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/piscinoes.py:257
+msgid "REAL TIME"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/piscinoes.py:257
+msgid "monitored"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/piscinoes.py:257
+msgid "not monitored"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/piscinoes.py:259
+msgid "BUILT"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/roads.py:61
 msgid "motorway"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/roads.py:66
+#: src/terrascope_rmsp/sources/roads.py:62
 msgid "trunk road"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/roads.py:67
+#: src/terrascope_rmsp/sources/roads.py:63
 msgid "primary"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/roads.py:68
+#: src/terrascope_rmsp/sources/roads.py:64
 msgid "secondary"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/roads.py:69
+#: src/terrascope_rmsp/sources/roads.py:65
 msgid "tertiary"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/roads.py:70
+#: src/terrascope_rmsp/sources/roads.py:66
 msgid "local streets"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/roads.py:92
+#: src/terrascope_rmsp/sources/roads.py:98
 msgid "Roads (OSM)"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/roads.py:93
+#: src/terrascope_rmsp/sources/roads.py:99
 msgid "ROAD"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py:92
+msgid "no reduction"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py:94
+#, python-format
+msgid "%d h a day"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py:194
+msgid "Sanitation · pressure reduction (Sabesp)"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py:195
+msgid "SUPPLY SECTOR"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py:380
+msgid "Sectors: Sabesp (ARSESP Deliberation 1.864/2026)"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py:386
+msgid "no sectors under special operation"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py:399
+msgid "SECTOR"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py:401
+msgid "REGIONAL"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py:402
+msgid "PRESSURE"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/sabesp.py:404
+msgid "CHECKED"
 msgstr ""
 
 #: src/terrascope_rmsp/sources/spaguas.py:67
@@ -306,43 +486,3 @@ msgstr ""
 msgid "LAST HOUR"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/sabesp.py
-msgid "Sabesp pressure reduction"
-msgstr ""
-
-#: src/terrascope_rmsp/sources/sabesp.py
-msgid "SUPPLY SECTOR"
-msgstr ""
-
-#: src/terrascope_rmsp/sources/sabesp.py
-msgid "no reduction"
-msgstr ""
-
-#: src/terrascope_rmsp/sources/sabesp.py
-#, python-format
-msgid "%d h a day"
-msgstr ""
-
-#: src/terrascope_rmsp/sources/sabesp.py
-msgid "Sectors: Sabesp (ARSESP Deliberation 1.864/2026)"
-msgstr ""
-
-#: src/terrascope_rmsp/sources/sabesp.py
-msgid "no sectors under special operation"
-msgstr ""
-
-#: src/terrascope_rmsp/sources/sabesp.py
-msgid "SECTOR"
-msgstr ""
-
-#: src/terrascope_rmsp/sources/sabesp.py
-msgid "REGIONAL"
-msgstr ""
-
-#: src/terrascope_rmsp/sources/sabesp.py
-msgid "PRESSURE"
-msgstr ""
-
-#: src/terrascope_rmsp/sources/sabesp.py
-msgid "CHECKED"
-msgstr ""
