@@ -40,6 +40,8 @@ mapa base, como na aba CLIMA.
 | `br_pmsp_cge` | (chave na legenda) | CGE, estado de risco de alagamento de cada uma das 32 subprefeituras da cidade de São Paulo; contornos do GeoSampa | 5 min (contornos: 30 dias) | a partir do zoom 16; observação / atenção / iminência de transbordamento / alerta, lidos das cores do mapa de alertas do CGE (veja abaixo); estados ocultos quando têm mais de 1 h |
 | `br_viario` | (chave na legenda) | vias do OpenStreetMap dos 39 municípios da Região Metropolitana de São Paulo (ODbL), um arquivo gerado toda semana e publicado como asset de uma release | no máximo uma vez por semana; guardado para uso offline | desligada ao abrir a aba; a partir do zoom 16 autopistas e vias expressas, 64 vias primárias e secundárias, 256 terciárias, 512 ruas locais; uma cor por classe (veja abaixo) |
 | `sabesp_pressao` | (chave na legenda) | Sabesp, setores de abastecimento com redução de pressão (Deliberação ARSESP nº 1.864/2026), o KMZ do mapa de redução | consultado uma vez por dia (If-Modified-Since); guardado para uso offline | desligada ao abrir a aba; cada setor colorido pelas horas de pressão reduzida, contornos cinza, nomes a partir do zoom 512; clique num setor para ver a regional e o horário da redução (veja abaixo) |
+| `sabesp_mananciais` | (chave na legenda) | portal de mananciais da Sabesp (mananciais.sabesp.com.br), API JSON pública: volume útil, variação e chuva do dia, chuva do mês contra a média, por sistema produtor | a cada hora enquanto ligada (os dados mudam uma vez por dia; sistemas e postos, uma vez por semana); guardado para uso offline | desligada ao abrir a aba; uma marca por sistema na sua barragem, colorida pelo volume (abaixo de 20%, 20–40%, 40–60%, 60% ou mais), com nome e volume; clique para ver os números do dia (veja abaixo) |
+| `geosampa_piscinoes` | (chave na legenda) | GeoSampa `geoportal:reservatorio_amortecimento` (WFS, CC BY-SA 4.0): os 72 piscinões da cidade de São Paulo | 30 dias; guardado para uso offline | desligada ao abrir a aba; contornos sempre, marcas a partir do zoom 128, nomes a partir do 1024; clique para ver volume, córrego, bacia, gestão e se há monitoramento em tempo real |
 
 Os nomes das camadas mantêm o prefixo `br_` que tinham no TerrascopeBr: a ordem de desenho (por nome, entre os
 pacotes instalados) e as escolhas de ligado/desligado guardadas entre as execuções dependem deles.
@@ -98,6 +100,28 @@ Offline, usa o arquivo do cache.
 Para gerá-lo à mão (com numpy e osmium instalados): `python packaging/roads/build_roads.py --source pbf --pbf
 sudeste-latest.osm.pbf --out out/br-viario-rmsp.npz`. Medidas do arquivo e do custo da camada:
 [`docs/performance-viario.md`](docs/performance-viario.md).
+
+### Grupo de saneamento
+
+Três camadas formam o grupo de saneamento (#45): os piscinões (`geosampa_piscinoes`), os sistemas produtores
+(`sabesp_mananciais`) e os setores com redução de pressão (`sabesp_pressao`). Os títulos delas na legenda começam
+com "Saneamento ·", e elas vêm seguidas na ordem de desenho e na legenda: `geosampa_piscinoes` fica depois das
+camadas `br_` e antes das `sabesp_` pelo nome, e `sabesp_mananciais` a cita no seu `draw_after`. As três ficam
+desligadas ao abrir a aba. A drenagem urbana faz parte do saneamento básico na lei (Lei 11.445/2007, art. 3º, I, d),
+daí os piscinões.
+
+**Sistemas produtores.** O portal de mananciais da Sabesp lê uma API JSON pública, sem chave. A camada pede a
+`dados/ultima-data` o dia do dado mais recente e depois a `sistemas/dados/resumo-diario/<dia>` o volume útil (% e
+hm³) de cada sistema, a variação do dia, a chuva do dia e a chuva do mês contra a média histórica do mês.
+`sistemas` e `postos` dão os postos de cada sistema e as coordenadas deles; ficam guardados uma semana. Cada sistema é
+desenhado numa das suas barragens: o Cantareira na Paiva Castro (Mairiporã), a última represa dele e a que fica na
+RMSP; os outros no reservatório principal. O agregado "Sistema Integrado Metropolitano" e o "Cantareira Velho"
+ficam de fora. Um volume acima de 100% aparece como vem (Cotia, 102,3% em 28/12/2026). O portal não publica termos de
+uso; a camada pede pouco (duas respostas pequenas por hora enquanto ligada) e cita a Sabesp.
+
+**Piscinões.** O WFS do GeoSampa dá o polígono de cada piscinão, com nome, código, volume, córrego, bacia,
+subprefeitura, gestão (Prefeitura ou Estado) e se há monitoramento em tempo real. A camada cobre só a cidade de São
+Paulo, como o GeoSampa.
 
 ### Redução de pressão da Sabesp
 

@@ -191,7 +191,7 @@ class SabespSectorsLayer(SourceLayer):
     name = "sabesp_pressao"
     toggle_key = ""                              # the legend line switches it (every letter is taken)
     switch_action = "sabesp_pressao.toggle"
-    source_name = _("Sabesp pressure reduction")
+    source_name = _("Sanitation · pressure reduction (Sabesp)")   # the sanitation group (#45)
     info_title = _("SUPPLY SECTOR")
     credit = ""   # named by credits() while the sectors are drawn: the layer is off by default
     refresh_seconds = CHECK_SECONDS
