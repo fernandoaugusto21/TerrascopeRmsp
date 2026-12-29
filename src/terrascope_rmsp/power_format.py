@@ -94,18 +94,24 @@ def write(target, document: dict) -> None:
             handle.write(data)
 
 
+GZIP_MAGIC = b"\x1f\x8b"
+
+
 def read(source) -> dict:
-    """The document of a file (a path or its bytes), validated. Raises ValueError (or OSError for
-    a path that cannot be read)."""
+    """The document of a file (a path or its bytes), validated: gzip JSON as written, or the JSON
+    alone, as the download hands it over (terrascope_br_core.net.get undoes any body that starts with
+    the gzip magic, the release asset too). Raises ValueError (or OSError for a path that cannot be
+    read)."""
     if isinstance(source, (bytes, bytearray)):
         data = bytes(source)
     else:
         with open(source, "rb") as handle:
             data = handle.read()
     try:
-        document = json.loads(gzip.decompress(data).decode("utf-8"))
+        text = gzip.decompress(data) if data[:2] == GZIP_MAGIC else data
+        document = json.loads(text.decode("utf-8"))
     except (OSError, EOFError, UnicodeDecodeError, ValueError) as error:
-        raise ValueError(f"not a gzip JSON file: {error}") from error
+        raise ValueError(f"not a JSON file, gzip or plain: {error}") from error
     validate(document)
     return document
 

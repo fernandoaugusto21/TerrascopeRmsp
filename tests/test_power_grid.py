@@ -18,7 +18,7 @@ from terrascope_rmsp import power_format, store
 from terrascope_rmsp.sources import power_grid
 from terrascope.api import View
 from terrascope_br_core import base
-from terrascope_br_core.net import SourceError
+from terrascope_br_core.net import SourceError, decode_body
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -72,8 +72,9 @@ def _load(layer, monkeypatch, body=None):
     monkeypatch.setattr(power_grid.roads, "_latest_asset", lambda name: f"https://x/{name}")
 
     def fake_get(url, timeout, min_gap=1.0, if_modified_since=None):
+        # As the real get(): a body that starts with the gzip magic comes back undone (#65).
         assert url == f"https://x/{power_format.ASSET_NAME}"
-        return 200, body if body is not None else _file(), {}
+        return 200, decode_body(body if body is not None else _file(), {}), {}
 
     monkeypatch.setattr(power_grid, "get", fake_get)
     layer.fetch()
@@ -130,6 +131,23 @@ def test_the_layer_downloads_the_file_of_the_newest_release_and_keeps_it_a_week(
     assert layer.data_time == 1798502400.0
     monkeypatch.setattr(power_grid, "get", lambda *args, **kwargs: pytest.fail("asked again"))
     layer.fetch()                                         # the copy is fresh: nothing asked
+
+
+def test_the_download_arrives_as_plain_json_and_is_cached_as_gzip(layer, monkeypatch):
+    # The release asset is gzip; get() undoes it, so the layer gets the JSON alone (#65).
+    assert decode_body(_file(), {})[:1] == b"{"
+    _load(layer, monkeypatch)
+    cached = store.read_bytes(store.path("energia", power_grid.FILE_NAME))
+    assert cached[:2] == power_format.GZIP_MAGIC
+    assert power_format.read(cached)["lines"] == power_format.read(decode_body(_file(), {}))["lines"]
+    assert not layer.error and layer.data_time == 1798502400.0
+
+
+def test_the_road_file_is_a_zip_that_get_leaves_alone():
+    # The road layer is not hit by #65: an .npz is a zip archive, not gzip.
+    buffer = io.BytesIO()
+    np.savez_compressed(buffer, x=np.arange(3))
+    assert buffer.getvalue()[:2] == b"PK" and decode_body(buffer.getvalue(), {}) == buffer.getvalue()
 
 
 def test_an_unreadable_file_is_an_error(layer, monkeypatch):
