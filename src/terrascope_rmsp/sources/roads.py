@@ -67,8 +67,8 @@ LABELS = {
 }
 
 
-def find_asset_url(releases: list) -> str:
-    """Download address of the road file in the newest release that has it. `releases` is
+def find_asset_url(releases: list, asset_name: str = roads_format.ASSET_NAME) -> str:
+    """Download address of a file (the road file by default) in the newest release that has it. `releases` is
     the GitHub API list; drafts are skipped. Newest means the latest `published_at`: the API
     orders the list by the date of each release's commit, which is the same for every weekly
     release made while the branch does not change. Releases with the same (or no) publication
@@ -78,7 +78,7 @@ def find_asset_url(releases: list) -> str:
         if not isinstance(release, dict) or release.get("draft"):
             continue
         for asset in release.get("assets") or []:
-            if isinstance(asset, dict) and asset.get("name") == roads_format.ASSET_NAME:
+            if isinstance(asset, dict) and asset.get("name") == asset_name:
                 url = asset.get("browser_download_url")
                 if url:
                     published = release.get("published_at")
@@ -87,7 +87,8 @@ def find_asset_url(releases: list) -> str:
                         best = key
                     break
     if best is None:
-        raise SourceError("no release has the road file yet")
+        raise SourceError("no release has the road file yet" if asset_name == roads_format.ASSET_NAME
+                          else f"no release has {asset_name} yet")
     return best[2]
 
 
@@ -157,57 +158,14 @@ class RoadsLayer(SourceLayer):
 
     # -- drawing ------------------------------------------------------------------------
     def _prepare(self, name: str, index: int):
-        """(degrees, start, end, bounding box) of the polylines of one class and range, read
-        once per file: start and end index the vertices of each polyline."""
+        """prepare_polylines() of one class and range, once per file."""
         key = (name, index)
         if key not in self._prepared:
-            lines = self._road.polylines(name, index)
-            degrees = lines.degrees() if lines.count else np.zeros((0, 2))
-            starts = lines.offsets[:-1].astype(np.int64)
-            ends = lines.offsets[1:].astype(np.int64)
-            if lines.count:
-                west = np.minimum.reduceat(degrees[:, 0], starts)
-                east = np.maximum.reduceat(degrees[:, 0], starts)
-                south = np.minimum.reduceat(degrees[:, 1], starts)
-                north = np.maximum.reduceat(degrees[:, 1], starts)
-            else:
-                west = east = south = north = np.zeros(0)
-            # The polyline of each vertex, and the segments (a vertex and the next one of the
-            # same polyline), so a view's segments are picked without a loop over polylines.
-            line_of = np.repeat(np.arange(len(starts)), ends - starts)
-            segments = np.flatnonzero(line_of[:-1] == line_of[1:])
-            self._prepared[key] = (degrees, starts, ends, (west, south, east, north), line_of, segments)
+            self._prepared[key] = prepare_polylines(self._road.polylines(name, index))
         return self._prepared[key]
 
     def _rasterize(self, view: View, name: str, index: int) -> np.ndarray:
-        """Braille values (height, width) of one class: the dots of its lines in view.
-
-        Every segment in view is sampled at least once per pixel along its longer axis, all
-        segments of the class at once (numpy), and the pixels hit are lit. One
-        ImageDraw.line per polyline gave the same cells (98 to 100 % of them over São Paulo,
-        the rest one dot apart) but cost 30 to 100 ms per class at zoom 64, mostly in the
-        Python loop over tens of thousands of short polylines."""
-        degrees, starts, ends, (west, south, east, north), line_of, segments = self._prepare(name, index)
-        pixels = np.zeros((view.pixel_height, view.pixel_width), dtype=bool)
-        if len(segments):
-            lon0, lat0 = view.origin_lon, view.origin_lat
-            lon1, lat1 = lon0 + view.lon_span, lat0 - view.lat_span
-            chosen = (east >= lon0) & (west <= lon1) & (north >= lat1) & (south <= lat0)
-            seg = segments[chosen[line_of[segments]]]
-            xa = (degrees[seg, 0] - lon0) * view.scale_x
-            ya = (lat0 - degrees[seg, 1]) * view.scale_y
-            dx = (degrees[seg + 1, 0] - lon0) * view.scale_x - xa
-            dy = (lat0 - degrees[seg + 1, 1]) * view.scale_y - ya
-            samples = np.ceil(np.maximum(np.abs(dx), np.abs(dy))).astype(np.int64) + 1
-            owner = np.repeat(np.arange(len(seg)), samples)
-            starts = np.repeat(np.cumsum(samples) - samples, samples)
-            step = (np.arange(samples.sum()) - starts) / np.maximum(samples - 1, 1)[owner]
-            xs = np.floor(xa[owner] + dx[owner] * step).astype(np.int64)
-            ys = np.floor(ya[owner] + dy[owner] * step).astype(np.int64)
-            inside = (xs >= 0) & (xs < view.pixel_width) & (ys >= 0) & (ys < view.pixel_height)
-            pixels[ys[inside], xs[inside]] = True
-        dots = pixels.reshape(view.height, 4, view.width, 2)
-        return (dots * BRAILLE_BIT_WEIGHTS[np.newaxis, :, np.newaxis, :]).sum(axis=(1, 3))
+        return rasterize(view, self._prepare(name, index))
 
     def _cells_for(self, view: View):
         """(class names, braille value of each cell, rank of the class that owns it, -1 for
@@ -269,6 +227,58 @@ class RoadsLayer(SourceLayer):
         return lines[:1] + rows
 
 
+def prepare_polylines(lines: roads_format.Polylines) -> tuple:
+    """(degrees, start, end, bounding box, line of each vertex, segments) of a set of polylines:
+    start and end index the vertices of each polyline. Also used by the power grid layer."""
+    degrees = lines.degrees() if lines.count else np.zeros((0, 2))
+    starts = lines.offsets[:-1].astype(np.int64)
+    ends = lines.offsets[1:].astype(np.int64)
+    if lines.count:
+        west = np.minimum.reduceat(degrees[:, 0], starts)
+        east = np.maximum.reduceat(degrees[:, 0], starts)
+        south = np.minimum.reduceat(degrees[:, 1], starts)
+        north = np.maximum.reduceat(degrees[:, 1], starts)
+    else:
+        west = east = south = north = np.zeros(0)
+    # The polyline of each vertex, and the segments (a vertex and the next one of the
+    # same polyline), so a view's segments are picked without a loop over polylines.
+    line_of = np.repeat(np.arange(len(starts)), ends - starts)
+    segments = np.flatnonzero(line_of[:-1] == line_of[1:])
+    return degrees, starts, ends, (west, south, east, north), line_of, segments
+
+
+def rasterize(view: View, prepared: tuple) -> np.ndarray:
+    """Braille values (height, width) of a set of polylines (prepare_polylines): the dots of its
+    lines in view.
+
+    Every segment in view is sampled at least once per pixel along its longer axis, all
+    segments at once (numpy), and the pixels hit are lit. One ImageDraw.line per polyline
+    gave the same cells (98 to 100 % of them over São Paulo, the rest one dot apart) but
+    cost 30 to 100 ms per road class at zoom 64, mostly in the Python loop over tens of
+    thousands of short polylines."""
+    degrees, starts, ends, (west, south, east, north), line_of, segments = prepared
+    pixels = np.zeros((view.pixel_height, view.pixel_width), dtype=bool)
+    if len(segments):
+        lon0, lat0 = view.origin_lon, view.origin_lat
+        lon1, lat1 = lon0 + view.lon_span, lat0 - view.lat_span
+        chosen = (east >= lon0) & (west <= lon1) & (north >= lat1) & (south <= lat0)
+        seg = segments[chosen[line_of[segments]]]
+        xa = (degrees[seg, 0] - lon0) * view.scale_x
+        ya = (lat0 - degrees[seg, 1]) * view.scale_y
+        dx = (degrees[seg + 1, 0] - lon0) * view.scale_x - xa
+        dy = (lat0 - degrees[seg + 1, 1]) * view.scale_y - ya
+        samples = np.ceil(np.maximum(np.abs(dx), np.abs(dy))).astype(np.int64) + 1
+        owner = np.repeat(np.arange(len(seg)), samples)
+        starts = np.repeat(np.cumsum(samples) - samples, samples)
+        step = (np.arange(samples.sum()) - starts) / np.maximum(samples - 1, 1)[owner]
+        xs = np.floor(xa[owner] + dx[owner] * step).astype(np.int64)
+        ys = np.floor(ya[owner] + dy[owner] * step).astype(np.int64)
+        inside = (xs >= 0) & (xs < view.pixel_width) & (ys >= 0) & (ys < view.pixel_height)
+        pixels[ys[inside], xs[inside]] = True
+    dots = pixels.reshape(view.height, 4, view.width, 2)
+    return (dots * BRAILLE_BIT_WEIGHTS[np.newaxis, :, np.newaxis, :]).sum(axis=(1, 3))
+
+
 def _releases(url: str) -> list:
     _status, body, _headers = get(url, DOWNLOAD_TIMEOUT, min_gap=1.0)
     try:
@@ -280,14 +290,14 @@ def _releases(url: str) -> list:
     return releases
 
 
-def _latest_asset() -> str:
-    """Download address of the newest road file: from the releases of this repository, or
-    from those of TerrascopeBr while this one has none."""
+def _latest_asset(asset_name: str = roads_format.ASSET_NAME) -> str:
+    """Download address of the newest copy of a file (the road file by default): from the releases
+    of this repository, or from those of TerrascopeBr while this one has none."""
     try:
-        return find_asset_url(_releases(RELEASES_URL))
+        return find_asset_url(_releases(RELEASES_URL), asset_name)
     except SourceError as error:
         first = error
     try:
-        return find_asset_url(_releases(FALLBACK_RELEASES_URL))
+        return find_asset_url(_releases(FALLBACK_RELEASES_URL), asset_name)
     except SourceError as error:
         raise SourceError(f"{first}; {FALLBACK_REPO}: {error}") from error

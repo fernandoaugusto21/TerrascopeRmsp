@@ -42,6 +42,8 @@ names, as on the WEATHER tab.
 | `sabesp_pressao` | (legend switch) | Sabesp, the water supply sectors under pressure reduction (ARSESP Deliberation 1.864/2026), the KMZ of its reduction map | checked once a day (If-Modified-Since); kept for offline use | off when the tab opens; each sector tinted with its hours of reduced pressure, grey outlines, names from zoom 512; click a sector for its regional and reduction window (see below) |
 | `sabesp_mananciais` | (legend switch) | Sabesp's reservoir portal (mananciais.sabesp.com.br), public JSON API: useful volume, the day's change and rain, the month's rain against its mean, per production system | every hour while on (the data change once a day; systems and stations once a week); kept for offline use | off when the tab opens; one mark per system at its dam, coloured by volume (below 20%, 20–40%, 40–60%, 60% or more), with its name and volume; click for the day's figures (see below) |
 | `geosampa_piscinoes` | (legend switch) | GeoSampa `geoportal:reservatorio_amortecimento` (WFS, CC BY-SA 4.0): the 72 detention reservoirs (piscinões) of the city of São Paulo | 30 days; kept for offline use | off when the tab opens; outlines always, marks from zoom 128, names from 1024; click for the volume, stream, basin, who runs it and whether it is monitored in real time |
+| `enel_falta_luz` | (legend switch) | Enel SP's outage map (the servlet behind its public page): customers without power, outages and crews, per municipality, and the capital's open outages by neighbourhood; outlines from the IBGE mesh and GeoSampa's 96 districts | 10 min (outlines: 30 days); kept for offline use | off when the tab opens; the 24 municipalities Enel serves tinted by customers without power (100–999, 1,000–9,999, 10,000+), the capital by district; counts from zoom 128 (municipalities) and 300 (districts); click for the figures (see below) |
+| `osm_energia` | (legend switch) | OpenStreetMap power lines of 88 kV and more and substations of the 39 municipalities (ODbL), a file built weekly with the road file | once a week at most; kept for offline use | off when the tab opens; one colour per voltage class (345 kV or more and 230 kV from zoom 16, 138 kV from 48, 88 kV from 96), substations from 256, their names from 1024; click a substation for its operator and voltage |
 
 The layer names keep the `br_` prefix they had in TerrascopeBr: the draw order (sorted by name across the installed
 packages) and the on/off choices kept between runs depend on them.
@@ -121,6 +123,33 @@ terms of use; the layer asks little (two small answers an hour while it is on) a
 subprefeitura, who runs it (the City or the State) and whether it is monitored in real time. The layer covers the city
 of São Paulo only, as GeoSampa does.
 
+### Energy group
+
+Two layers make up the energy group (#46): the customers without power (`enel_falta_luz`) and the power grid
+(`osm_energia`). Their legend titles start with "Energy ·", they are off when the tab opens, and they are drawn last,
+over the radar, the CGE regions and the INMET warnings (`draw_after`), the grid over the outages.
+
+**Customers without power.** Enel SP's outage page reads a servlet with no key; the layer reads its summary
+(`ocorrencias?site=pt-saopaulo`) every 10 minutes while it is on. A municipality is tinted by the number of its
+customers without power, not by their share: the summary's customer total is the municipality's, so a share would be
+tiny everywhere. Under 100, there is no tint. In the capital, the open outages are read biggest first, up to 5 pages
+of 100, and summed by district: the neighbourhood names of the outages are GeoSampa's district names. Above that, the
+legend and the district box say the reading is partial. The other 15 municipalities of the RMSP are served by EDP SP
+and Elektro, which publish no open outage data; they stay untinted, with a note in the legend. The operation stage
+(`estagioOperacao`) is shown as it comes: it has been 0 in every reading so far, and nothing public says what each value means.
+
+Enel's general terms of use forbid copying or retransmitting the site's content without a written licence. The layer
+only shows each user what Enel's own page would show them, asks little (one summary every 10 minutes, the capital's
+pages only with the layer on and up to 5), and names Enel SP on the map. No Enel answer is kept in this repository: the
+tests use made-up ones.
+
+**Power grid.** `packaging/roads/build_power.py` reads the `power=line` and `power=substation` ways and nodes of the
+same Geofabrik extract and area as the road file, keeps the lines of 88 kV and more (the highest voltage of a
+multi-voltage line) and the transmission, distribution, transition, converter, compensation and switching
+substations (industrial, traction and minor distribution ones are left out), and writes `rmsp-energia.json.gz` (format
+in `src/terrascope_rmsp/power_format.py`). The road workflow publishes it in the same `roads-<time>` release. By hand:
+`python packaging/roads/build_power.py --pbf sudeste-latest.osm.pbf --out out/rmsp-energia.json.gz`.
+
 ### Sabesp pressure reduction
 
 ARSESP Deliberation 1.864/2026 lets Sabesp reduce the water pressure, at night, in supply sectors with limited
@@ -191,7 +220,7 @@ python -m pytest -q
 
 ## Sources and terms
 
-Each source keeps its own terms; the reuse terms of the CGE, GeoSampa, IAG-USP and OpenStreetMap are listed in
+Each source keeps its own terms (Enel SP's: see the energy group above); the reuse terms of the CGE, GeoSampa, IAG-USP and OpenStreetMap are listed in
 TerrascopeBrCore's `docs/data-terms.md`. The credits are shown in the tab's attribution line, and GeoSampa
 (CC BY-SA 4.0) on its own map line while the CGE regions are drawn.
 

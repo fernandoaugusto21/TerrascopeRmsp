@@ -8,7 +8,8 @@ from terrascope_br_core.sources import ibge, inmet
 from terrascope_rmsp.sources import cge, chuva_online, roads, spaguas
 from terrascope_rmsp.tabs import grande_sp_tabs
 
-LAYER_NAMES = {"br_viario", "br_radar", "br_pmsp_cge", "sabesp_pressao", "geosampa_piscinoes", "sabesp_mananciais"}
+LAYER_NAMES = {"br_viario", "br_radar", "br_pmsp_cge", "sabesp_pressao", "geosampa_piscinoes", "sabesp_mananciais",
+               "enel_falta_luz", "osm_energia"}
 CORE_LAYER_NAMES = {"br_global_rain", "br_global_temp", "br_ufs", "br_municipios", "br_inmet_alerts"}
 
 
@@ -79,3 +80,11 @@ def test_every_layer_key_is_accepted_by_the_core():
     """The core skips a plugin layer whose key the app reserves or another layer uses
     (TerrascopeBrCore's layers included)."""
     testing.check_toggle_keys("terrascope-br-core", "terrascope-rmsp")
+
+
+def test_the_energy_layers_come_last_the_grid_over_the_outages():
+    names = testing.layer_order()
+    outages, grid = names.index("enel_falta_luz"), names.index("osm_energia")
+    for tinted in ("br_radar", "br_pmsp_cge", "br_inmet_alerts", "sabesp_pressao"):
+        assert names.index(tinted) < outages, tinted
+    assert outages < grid

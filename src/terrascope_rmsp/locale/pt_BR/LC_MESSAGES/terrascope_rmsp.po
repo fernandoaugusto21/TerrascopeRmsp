@@ -488,3 +488,114 @@ msgstr "MUNICÍPIO"
 #: src/terrascope_rmsp/sources/spaguas.py:151
 msgid "LAST HOUR"
 msgstr "ÚLTIMA HORA"
+
+msgid "preparing"
+msgstr "em preparação"
+
+msgid "on the way"
+msgstr "em deslocamento"
+
+msgid "in progress"
+msgstr "em execução"
+
+msgid "Energy · customers without power (Enel SP)"
+msgstr "Energia · clientes sem luz (Enel SP)"
+
+msgid "POWER OUTAGES"
+msgstr "FALTA DE LUZ"
+
+msgid "Outages: Enel SP"
+msgstr "Falta de luz: Enel SP"
+
+msgid "no tint: under 100, or no open data (EDP SP, Elektro: %d cities)"
+msgstr "sem cor: menos de 100, ou sem dados abertos (EDP SP, Elektro: %d municípios)"
+
+msgid "capital: the %(read)d biggest of %(total)d outages"
+msgstr "capital: as %(read)d maiores de %(total)d ocorrências"
+
+msgid "capital: %s without power in no district"
+msgstr "capital: %s sem luz fora dos distritos"
+
+msgid "WITHOUT POWER"
+msgstr "SEM LUZ"
+
+msgid "%(count)s of %(total)s (%(share)s)"
+msgstr "%(count)s de %(total)s (%(share)s)"
+
+msgid "OUTAGES"
+msgstr "OCORRÊNCIAS"
+
+msgid "CREWS"
+msgstr "EQUIPES"
+
+msgid "%(active)d at work of %(total)d"
+msgstr "%(active)d em atividade de %(total)d"
+
+msgid "DISTRICT"
+msgstr "DISTRITO"
+
+msgid "STATUS"
+msgstr "SITUAÇÃO"
+
+msgid "PLANNED"
+msgstr "PROGRAMADAS"
+
+msgid "READING"
+msgstr "LEITURA"
+
+msgid "partial: the %(read)d biggest of %(total)d outages"
+msgstr "parcial: as %(read)d maiores de %(total)d ocorrências"
+
+msgid "STAGE"
+msgstr "ESTÁGIO"
+
+msgid "345 kV and up"
+msgstr "345 kV ou mais"
+
+msgid "230 kV"
+msgstr "230 kV"
+
+msgid "138 kV"
+msgstr "138 kV"
+
+msgid "88 kV"
+msgstr "88 kV"
+
+msgid "transmission"
+msgstr "transmissão"
+
+msgid "distribution"
+msgstr "distribuição"
+
+msgid "transition (overhead to underground)"
+msgstr "transição (aérea para subterrânea)"
+
+msgid "converter"
+msgstr "conversora"
+
+msgid "compensation"
+msgstr "compensação"
+
+msgid "switching"
+msgstr "manobra"
+
+msgid "Energy · power grid (OpenStreetMap)"
+msgstr "Energia · rede elétrica (OpenStreetMap)"
+
+msgid "SUBSTATION"
+msgstr "SUBESTAÇÃO"
+
+msgid "substation"
+msgstr "subestação"
+
+msgid "NAME"
+msgstr "NOME"
+
+msgid "OPERATOR"
+msgstr "OPERADORA"
+
+msgid "VOLTAGE"
+msgstr "TENSÃO"
+
+msgid "KIND"
+msgstr "TIPO"
