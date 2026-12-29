@@ -19,6 +19,7 @@ warnings (draw_after), so a grid the user switches on is not hidden under their 
 
 from __future__ import annotations
 
+import gzip
 import math
 
 import numpy as np
@@ -119,6 +120,9 @@ class PowerGridLayer(SourceLayer):
             power_format.check(body)
         except ValueError as error:
             raise SourceError(f"power grid file unreadable: {error}") from error
+        # get() has undone the asset's gzip (#65): the cache keeps the file as its name says.
+        if body[:2] != power_format.GZIP_MAGIC:
+            body = gzip.compress(body, mtime=0)
         store.write_bytes(file, body)
 
     def parse(self):
