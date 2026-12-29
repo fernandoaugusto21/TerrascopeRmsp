@@ -507,8 +507,8 @@ msgstr "FALTA DE LUZ"
 msgid "Outages: Enel SP"
 msgstr "Falta de luz: Enel SP"
 
-msgid "no tint: under 100, or no open data (EDP SP, Elektro: %d cities)"
-msgstr "sem cor: menos de 100, ou sem dados abertos (EDP SP, Elektro: %d municípios)"
+msgid "no outline: under 100, or no open data (EDP SP, Elektro: %d cities)"
+msgstr "sem contorno: menos de 100, ou sem dados abertos (EDP SP, Elektro: %d municípios)"
 
 msgid "capital: the %(read)d biggest of %(total)d outages"
 msgstr "capital: as %(read)d maiores de %(total)d ocorrências"
@@ -599,3 +599,15 @@ msgstr "TENSÃO"
 
 msgid "KIND"
 msgstr "TIPO"
+
+msgid "Households: IBGE, Censo 2022"
+msgstr "Domicílios: IBGE, Censo 2022"
+
+msgid "%(count)s of ≈%(total)s (%(share)s)"
+msgstr "%(count)s de ≈%(total)s (%(share)s)"
+
+msgid "CUSTOMERS"
+msgstr "CLIENTES"
+
+msgid "estimated: %(households)s households (IBGE, Censo 2022), scaled to Enel's total for the capital"
+msgstr "estimativa: %(households)s domicílios (IBGE, Censo 2022), ajustados ao total da Enel na capital"

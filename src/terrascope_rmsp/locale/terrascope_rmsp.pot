@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 10:05-0300\n"
+"POT-Creation-Date: 2026-12-29 11:28-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -128,7 +128,7 @@ msgstr ""
 #: src/terrascope_rmsp/sources/cge.py:842
 #: src/terrascope_rmsp/sources/cge.py:876
 #: src/terrascope_rmsp/sources/cge.py:886
-#: src/terrascope_rmsp/sources/enel.py:558
+#: src/terrascope_rmsp/sources/enel.py:625
 msgid "FORECAST"
 msgstr ""
 
@@ -145,7 +145,7 @@ msgid "CGE REGION"
 msgstr ""
 
 #: src/terrascope_rmsp/sources/cge.py:807
-#: src/terrascope_rmsp/sources/enel.py:511
+#: src/terrascope_rmsp/sources/enel.py:569
 #: src/terrascope_rmsp/sources/piscinoes.py:235
 msgid "GeoSampa (CC BY-SA 4.0), City of São Paulo"
 msgstr ""
@@ -156,7 +156,7 @@ msgstr ""
 
 #: src/terrascope_rmsp/sources/cge.py:834
 #: src/terrascope_rmsp/sources/cge.py:849
-#: src/terrascope_rmsp/sources/enel.py:241
+#: src/terrascope_rmsp/sources/enel.py:281
 #: src/terrascope_rmsp/sources/mananciais.py:243
 #: src/terrascope_rmsp/sources/mananciais.py:293
 #: src/terrascope_rmsp/sources/mananciais.py:296
@@ -196,14 +196,14 @@ msgid "loading…"
 msgstr ""
 
 #: src/terrascope_rmsp/sources/cge.py:843
-#: src/terrascope_rmsp/sources/enel.py:563
+#: src/terrascope_rmsp/sources/enel.py:630
 #: src/terrascope_rmsp/sources/piscinoes.py:261
 #: src/terrascope_rmsp/sources/spaguas.py:152
 msgid "UPDATED"
 msgstr ""
 
 #: src/terrascope_rmsp/sources/cge.py:844
-#: src/terrascope_rmsp/sources/enel.py:566
+#: src/terrascope_rmsp/sources/enel.py:633
 #: src/terrascope_rmsp/sources/mananciais.py:315
 #: src/terrascope_rmsp/sources/piscinoes.py:262
 #: src/terrascope_rmsp/sources/power_grid.py:242
@@ -248,96 +248,114 @@ msgstr ""
 msgid "LIVE"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:93
+#: src/terrascope_rmsp/sources/enel.py:98
 msgid "preparing"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:94
+#: src/terrascope_rmsp/sources/enel.py:99
 msgid "on the way"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:95
+#: src/terrascope_rmsp/sources/enel.py:100
 msgid "in progress"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:251
+#: src/terrascope_rmsp/sources/enel.py:291
 msgid "Energy · customers without power (Enel SP)"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:252
+#: src/terrascope_rmsp/sources/enel.py:292
 msgid "POWER OUTAGES"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:509
+#: src/terrascope_rmsp/sources/enel.py:567
 msgid "Outages: Enel SP"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:522
-#, python-format
-msgid "no tint: under 100, or no open data (EDP SP, Elektro: %d cities)"
+#: src/terrascope_rmsp/sources/enel.py:571
+msgid "Households: IBGE, Censo 2022"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:526
+#: src/terrascope_rmsp/sources/enel.py:582
+#, python-format
+msgid "no outline: under 100, or no open data (EDP SP, Elektro: %d cities)"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:586
 #, python-format
 msgid "capital: the %(read)d biggest of %(total)d outages"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:529
+#: src/terrascope_rmsp/sources/enel.py:589
 #, python-format
 msgid "capital: %s without power in no district"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:539
+#: src/terrascope_rmsp/sources/enel.py:599
 #: src/terrascope_rmsp/sources/spaguas.py:150
 msgid "CITY"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:541
-#: src/terrascope_rmsp/sources/enel.py:549
+#: src/terrascope_rmsp/sources/enel.py:601
+#: src/terrascope_rmsp/sources/enel.py:610
 msgid "WITHOUT POWER"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:541
+#: src/terrascope_rmsp/sources/enel.py:601
 #, python-format
 msgid "%(count)s of %(total)s (%(share)s)"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:544
-#: src/terrascope_rmsp/sources/enel.py:550
+#: src/terrascope_rmsp/sources/enel.py:604
+#: src/terrascope_rmsp/sources/enel.py:617
 msgid "OUTAGES"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:545
+#: src/terrascope_rmsp/sources/enel.py:605
 msgid "CREWS"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:545
+#: src/terrascope_rmsp/sources/enel.py:605
 #, python-format
 msgid "%(active)d at work of %(total)d"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:548
+#: src/terrascope_rmsp/sources/enel.py:608
 msgid "DISTRICT"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:554
+#: src/terrascope_rmsp/sources/enel.py:610
+#, python-format
+msgid "%(count)s of ≈%(total)s (%(share)s)"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:614
+msgid "CUSTOMERS"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:614
+#, python-format
+msgid "estimated: %(households)s households (IBGE, Censo 2022), scaled to Enel's total for the capital"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:621
 msgid "STATUS"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:556
+#: src/terrascope_rmsp/sources/enel.py:623
 msgid "PLANNED"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:561
+#: src/terrascope_rmsp/sources/enel.py:628
 msgid "READING"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:561
+#: src/terrascope_rmsp/sources/enel.py:628
 #, python-format
 msgid "partial: the %(read)d biggest of %(total)d outages"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/enel.py:565
+#: src/terrascope_rmsp/sources/enel.py:632
 msgid "STAGE"
 msgstr ""
 

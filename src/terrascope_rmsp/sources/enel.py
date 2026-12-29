@@ -37,7 +37,7 @@ import unicodedata
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 
-from terrascope.api import CFG, CLICK_RADIUS, LayerRender, Marker, SidebarLine, View, format_number
+from terrascope.api import CLICK_RADIUS, LayerRender, Marker, SidebarLine, View, format_number
 
 from terrascope_rmsp import store
 from terrascope_rmsp._i18n import N_, _
@@ -46,7 +46,6 @@ from terrascope_rmsp.sources.sabesp import _inside
 from terrascope_br_core.base import SourceLayer, key
 from terrascope_br_core.geo import Ring, draw_outlines, view_key
 from terrascope_br_core.net import SourceError, get
-from terrascope_br_core.sources import inmet
 
 SERVLET_URL = "https://www.enel.com.br/bin/enel/servlet/ocorrencias"
 SITE = "pt-saopaulo"
@@ -58,6 +57,11 @@ MESH_URL = ("https://servicodados.ibge.gov.br/api/v3/malhas/estados/35"
 DISTRICTS_URL = ("https://wfs.geosampa.prefeitura.sp.gov.br/geoserver/geoportal/wfs?service=WFS&version=2.0.0"
                  "&request=GetFeature&typeNames=geoportal:distrito_municipal&outputFormat=application/json"
                  "&srsName=EPSG:4326")
+# IBGE Censo 2022, table 9922: the occupied private households (variable 381) of each district (level N10) of
+# the capital. Enel gives no customer total per district (every outage carries the capital's), so a district's
+# share is estimated from its households, scaled to Enel's total for the capital (#64).
+HOUSEHOLDS_URL = ("https://servicodados.ibge.gov.br/api/v3/agregados/9922/periodos/2022/variaveis/381"
+                  "?localidades=N10%5BN6%5B3550308%5D%5D&classificacao=1%5B6795%5D")
 REFRESH_SECONDS = 10 * 60
 STALE_SECONDS = 60 * 60             # Enel updates the page every 15 minutes or so
 OUTLINE_SECONDS = 30 * 24 * 3600
@@ -86,10 +90,10 @@ ALIASES = {"embu": "3515004", "vargem grande": "3556453"}
 SCALE = ((100, "#f9c74f"), (1000, "#f3722c"), (10000, "#c1121f"))
 OUTLINE_COLOR = "#8c98a4"
 LABEL_COLOR = "#f0f0f0"
-DISTRICT_OUTLINE_ZOOM = 192.0       # the 96 districts' edges; below it the tint alone
-CITY_LABEL_ZOOM = 128.0             # the count of a municipality
-DISTRICT_LABEL_ZOOM = 300.0         # the count of a district: three presses of + (1.5 each) from the tab's 96
-DISTRICT_ROW = 1                    # the row of a district's count, from its point
+DISTRICT_OUTLINE_ZOOM = 192.0       # the 96 districts' grey edges; below it the coloured outlines alone
+CITY_LABEL_ZOOM = 128.0             # the label of a municipality: [count][share]
+DISTRICT_LABEL_ZOOM = 300.0         # the label of a district, name [count][share]: three presses of + (1.5 each)
+DISTRICT_ROW = 1                    # the row of a district's label, from its point
 STATUSES = {
     "em preparacao": N_("preparing"),
     "em deslocamento": N_("on the way"),
@@ -212,11 +216,46 @@ def count_text(count: int) -> str:
     return digits.replace(",", ".") if format_number(0.5, 1) == "0,5" else digits
 
 
-def share_text(part: int, total: int) -> str:
+def share_text(part: int, total: int, estimated: bool = False) -> str:
+    """"0.45%", "≈0.45%" for an estimate; "<0.01%" for a share that would round to 0.00% (an
+    estimate is no closer than that)."""
     if not total:
         return ""
     share = 100.0 * part / total
-    return format_number(share, 2 if share < 10 else 1) + "%"
+    if 0 < share < 0.005:
+        return "<" + format_number(0.01, 2) + "%"
+    return ("≈" if estimated else "") + format_number(share, 2 if share < 10 else 1) + "%"
+
+
+def parse_households(payload) -> dict[str, int]:
+    """{plain district name: occupied households} of the IBGE answer (HOUSEHOLDS_URL). Its names read
+    "Água Rasa - São Paulo - SP"; GeoSampa's, "AGUA RASA": both meet as plain() names. Raises
+    ValueError when no district is in the answer."""
+    try:
+        series = payload[0]["resultados"][0]["series"]
+    except (IndexError, KeyError, TypeError) as error:
+        raise ValueError("no districts in the answer") from error
+    households = {}
+    for entry in series if isinstance(series, list) else []:
+        try:
+            name = str(entry["localidade"]["nome"]).split(" - ")[0]
+            value = int(str(entry["serie"]["2022"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if value > 0:
+            households[plain(name)] = value
+    if not households:
+        raise ValueError("no districts in the answer")
+    return households
+
+
+def label_text(item: dict) -> str:
+    """"Santa Cecília [63][≈0,15%]" for a district (the share is an estimate), "[806][0,45%]" for a
+    municipality; without a total, the count alone."""
+    total = item.get("total") or 0
+    share = share_text(item["without"], total, estimated=item["kind"] == "district") if total else ""
+    text = f"[{count_text(item['without'])}]" + (f"[{share}]" if share else "")
+    return f"{item['name']} {text}" if item["kind"] == "district" else text
 
 
 def colour_of(count: int) -> str | None:
@@ -244,7 +283,7 @@ def clock_text(epoch: float | None) -> str:
 
 
 class EnelOutagesLayer(SourceLayer):
-    # Drawn after the layers that tint the map, so the tint shows when the user switches it on.
+    # Drawn after the layers that tint the map, so its outlines show over them.
     name = "enel_falta_luz"
     draw_after = ("br_radar", "br_pmsp_cge", "br_inmet_alerts", "sabesp_pressao")
     toggle_key = ""                              # the legend line switches it (every letter is taken)
@@ -263,10 +302,7 @@ class EnelOutagesLayer(SourceLayer):
         self._outline_tried: dict[str, float] = {}
         self._generation = 0
         self._outline_key = None
-        self._outline_lines: list[str] = []
-        self._fill_key = None
-        self._fill: dict[tuple[int, int], str] = {}
-        self._land_mask = None
+        self._outline_layers: list[tuple[list[str], str]] = []
         self._view: View | None = None
 
     # -- download and cache -----------------------------------------------------------
@@ -303,6 +339,25 @@ class EnelOutagesLayer(SourceLayer):
         ) if problem]
         if problems:
             raise SourceError("; ".join(problems))
+        self._refresh_households()
+
+    def _refresh_households(self) -> None:
+        """The capital's households by district (HOUSEHOLDS_URL), kept OUTLINE_SECONDS. Without them the
+        districts show no share: a failure is not an error of the layer."""
+        file = self._outline_file("domicilios")
+        age = store.age(file)
+        if age is not None and age < OUTLINE_SECONDS:
+            return
+        if time.time() - self._outline_tried.get("domicilios", 0.0) < OUTLINE_RETRY_SECONDS:
+            return
+        self._outline_tried["domicilios"] = time.time()
+        try:
+            _status, body, _headers = get(HOUSEHOLDS_URL, OUTLINE_TIMEOUT, min_gap=1.0)
+            households = parse_households(json.loads(body.decode("utf-8")))
+        except (SourceError, ValueError, UnicodeDecodeError):
+            return
+        store.write_bytes(file, json.dumps({"checked": time.time(), "households": households},
+                                           ensure_ascii=False).encode("utf-8"))
 
     def _capital_outages(self, enel_name: str, expected: int) -> dict:
         """The outages of the capital, at most MAX_PAGES pages. A page that fails ends the reading:
@@ -353,7 +408,8 @@ class EnelOutagesLayer(SourceLayer):
         for city in document.get("municipalities") or []:
             code = city.get("code")
             if code == CAPITAL and capital is not None and districts:
-                items += self._district_items(capital, districts, update)
+                households = self._read(self._outline_file("domicilios")).get("households") or {}
+                items += self._district_items(capital, districts, update, _count(city.get("total")), households)
                 continue
             outline = cities.get(code)
             if outline:
@@ -378,8 +434,14 @@ class EnelOutagesLayer(SourceLayer):
                         "pages_read": capital.get("pages_read", 0), "pages": capital.get("pages", 0),
                         "unmatched": unmatched}
 
-    def _district_items(self, capital: dict, districts: dict, update) -> list[dict]:
+    def _district_items(self, capital: dict, districts: dict, update, capital_total: int = 0,
+                        households: dict | None = None) -> list[dict]:
         by_name = {plain(entry["name"]): code for code, entry in districts.items()}
+        # Each district's customers, estimated: its households scaled so the 96 add up to Enel's total for
+        # the capital (about 1.41 customers a household on 29/12/2026). 0 (no share) without either.
+        households = {code: _count((households or {}).get(plain(entry["name"])))
+                      for code, entry in districts.items()}
+        factor = capital_total / sum(households.values()) if capital_total and sum(households.values()) else 0.0
         totals: dict[str, dict] = {code: {"without": 0, "items": 0, "statuses": {}, "forecast": None, "planned": 0,
                                           "spelling": ""} for code in districts}
         for outage in capital.get("outages") or []:
@@ -399,7 +461,8 @@ class EnelOutagesLayer(SourceLayer):
         # GeoSampa's names have no accents ("FREGUESIA DO O"): Enel's spelling of the same name
         # ("Freguesia do Ó") is shown when the district has an outage.
         return [self._item("district", code, totals[code].pop("spelling") or title_case(entry["name"].lower()),
-                           entry["rings"], dict(totals[code], update=update))
+                           entry["rings"], dict(totals[code], update=update, households=households[code],
+                                                total=round(households[code] * factor)))
                 for code, entry in districts.items()]
 
     def _item(self, kind: str, code: str, name: str, raw_rings, values: dict) -> dict:
@@ -408,25 +471,14 @@ class EnelOutagesLayer(SourceLayer):
         without = _count(values.get("without"))
         return dict(values, kind=kind, id=f"{kind}-{code}", code=code, name=name, without=without,
                     color=colour_of(without), rings=rings, lon=lon, lat=lat,
-                    area=sum((r.max_lon - r.min_lon) * (r.max_lat - r.min_lat) for r in rings),
-                    severity="", event="")   # what inmet.warning_cells reads
+                    area=sum((r.max_lon - r.min_lon) * (r.max_lat - r.min_lat) for r in rings))
 
     def clear(self) -> None:
         super().clear()
         self._outline_key = None
-        self._outline_lines = []
-        self._fill_key = None
-        self._fill = {}
+        self._outline_layers = []
 
     # -- drawing --------------------------------------------------------------------------
-    def render_with_land(self, view: View, land_mask, *extra) -> LayerRender:
-        # The tint follows the land or water under each cell, as the INMET warnings' does.
-        self._land_mask = land_mask
-        try:
-            return self.render(view)
-        finally:
-            self._land_mask = None
-
     def build(self, view: View) -> LayerRender:
         self._view = view
         areas = [item for item in self.items if item["rings"] and any(ring.touches(view) for ring in item["rings"])]
@@ -434,42 +486,39 @@ class EnelOutagesLayer(SourceLayer):
             return LayerRender(None, OUTLINE_COLOR)
         outline_key = (view_key(view), self._generation)
         if outline_key != self._outline_key:
+            # No painted cells (#64): the grey edges of the districts, then each class's areas outlined in
+            # braille in its colour, the worst class last (on top). All in line_layers: the core draws a
+            # layer's `lines` after its line_layers, and the grey would cover the colours.
+            layers = []
             districts = [ring for item in areas if item["kind"] == "district" for ring in item["rings"]]
-            self._outline_lines = (draw_outlines(districts, view)
-                                   if districts and view.zoom >= DISTRICT_OUTLINE_ZOOM else [])
+            if districts and view.zoom >= DISTRICT_OUTLINE_ZOOM:
+                layers.append((draw_outlines(districts, view), OUTLINE_COLOR))
+            for _lowest, colour in SCALE:
+                rings = [ring for item in areas if item["color"] == colour for ring in item["rings"]]
+                if rings:
+                    layers.append((draw_outlines(rings, view), colour))
+            self._outline_layers = layers
             self._outline_key = outline_key
-        mask = self._land_mask
-        land = None
-        if mask is not None and view.zoom >= inmet.TINT_ZOOM:
-            land = view.to_cell_coverage(mask) >= 0.5
-        colours = (CFG["map"]["land_color"], CFG["map"]["water_color"], CFG["map"].get("transparent_blend_color"))
-        fill_key = (outline_key, None if mask is None else hash(mask.tobytes()), colours)
-        if fill_key != self._fill_key:
-            tinted = [item for item in areas if item["color"]]
-            # The edge cells in the full colour and the inside tinted, as the INMET warnings: with the
-            # inside alone, the classes are hard to tell apart over the land colour.
-            self._fill = inmet.warning_cells(tinted, view, land, None) if tinted else {}
-            self._fill_key = fill_key
-        return LayerRender(self._outline_lines or None, OUTLINE_COLOR, markers=self._labels(view, areas),
-                           bg_cells=self._fill)
+        return LayerRender(None, OUTLINE_COLOR, markers=self._labels(view, areas),
+                           line_layers=list(self._outline_layers) or None)
 
     def _labels(self, view: View, areas: list[dict]) -> list[Marker]:
-        """The count of customers without power of each tinted area (and of the selected one), from
-        CITY_LABEL_ZOOM on for a municipality and DISTRICT_LABEL_ZOOM for a district; a count that
-        would touch another one is left out."""
+        """The label (label_text) of each area with customers without power, from CITY_LABEL_ZOOM on
+        for a municipality and DISTRICT_LABEL_ZOOM for a district, the biggest first; a label that would
+        touch another one is left out, unless it is the selected one."""
         taken: set = set()
         markers = []
         selected_id = self.selected.get("id") if isinstance(self.selected, dict) else None
         for item in sorted(areas, key=lambda item: -item["without"]):
             zoom = CITY_LABEL_ZOOM if item["kind"] == "city" else DISTRICT_LABEL_ZOOM
             selected = item["id"] == selected_id
-            if not ((item["color"] and view.zoom >= zoom) or (selected and item["without"])):
+            if not item["without"] or not (view.zoom >= zoom or selected):
                 continue
             cell = view.to_cell(item["lon"], item["lat"])
             if cell is None:
                 continue
-            text = count_text(item["without"])
-            # A district's count goes a row below its point: the CGE layer names the subprefeitura,
+            text = label_text(item)
+            # A district's label goes a row below its point: the CGE layer names the subprefeitura,
             # which often has the district's name and centre, at that point.
             row = cell[1] + (DISTRICT_ROW if item["kind"] == "district" else 0)
             if row >= view.height:
@@ -518,6 +567,8 @@ class EnelOutagesLayer(SourceLayer):
         credits = [_("Outages: Enel SP")]
         if any(item["kind"] == "district" for item in self.items):
             credits.append(_("GeoSampa (CC BY-SA 4.0), City of São Paulo"))
+        if any(item["kind"] == "district" and item.get("total") for item in self.items):
+            credits.append(_("Households: IBGE, Censo 2022"))
         return credits
 
     # -- legend and info box -------------------------------------------------------------
@@ -528,7 +579,7 @@ class EnelOutagesLayer(SourceLayer):
         lines = super().legend_lines()
         if not self.key_in_legend():
             return lines
-        lines.append(SidebarLine(text=_("no tint: under 100, or no open data (EDP SP, Elektro: %d cities)")
+        lines.append(SidebarLine(text=_("no outline: under 100, or no open data (EDP SP, Elektro: %d cities)")
                                  % OTHER_CITIES))
         capital = self.capital
         if capital and capital["read"] < capital["expected"]:
@@ -555,7 +606,14 @@ class EnelOutagesLayer(SourceLayer):
                          % {"active": item.get("teams_active", 0), "total": item.get("teams", 0)}))
         else:
             rows = [(_("DISTRICT"), item["name"])]
-            rows.append((_("WITHOUT POWER"), without))
+            share = share_text(item["without"], item.get("total", 0), estimated=True)
+            rows.append((_("WITHOUT POWER"), _("%(count)s of ≈%(total)s (%(share)s)")
+                         % {"count": without, "total": count_text(item.get("total", 0)), "share": share}
+                         if share else without))
+            if share:
+                rows.append((_("CUSTOMERS"), _("estimated: %(households)s households (IBGE, Censo 2022), "
+                                               "scaled to Enel's total for the capital")
+                             % {"households": count_text(item.get("households", 0))}))
             rows.append((_("OUTAGES"), count_text(item.get("items", 0))))
             statuses = item.get("statuses") or {}
             parts = [f"{statuses[status]} {_(label)}" for status, label in STATUSES.items() if statuses.get(status)]
