@@ -1,0 +1,270 @@
+"""Enel SP's customers without power (#46), with made-up answers (Enel's terms of use forbid copying
+the site's content, so no recorded answer is kept): the summary, the outages of the capital by
+district, the page limit, the outlines, the tint and the counts, a click and the info box, the
+legend and the credits."""
+
+from __future__ import annotations
+
+import json
+import types
+import urllib.parse
+
+import pytest
+
+from terrascope import testing
+from terrascope.api import View
+
+from terrascope_rmsp import store
+from terrascope_rmsp.sources import enel
+from terrascope_br_core import base
+from terrascope_br_core.net import SourceError
+
+CAPITAL_BOX = (-46.8, -23.8, -46.4, -23.4)       # west, south, east, north
+OSASCO_BOX = (-47.0, -23.6, -46.85, -23.45)
+
+
+def _square(west, south, east, north):
+    return [[[west, south], [east, south], [east, north], [west, north], [west, south]]]
+
+
+def _mesh():
+    features = [{"properties": {"codarea": code}, "geometry": {"type": "Polygon", "coordinates": _square(*box)}}
+                for code, box in (("3550308", CAPITAL_BOX), ("3534401", OSASCO_BOX),
+                                  ("3518800", (-46.6, -23.4, -46.3, -23.2)))]   # Guarulhos: EDP, left out
+    return json.dumps({"features": features}).encode()
+
+
+def _districts():
+    west, south, east, north = CAPITAL_BOX
+    middle = (west + east) / 2
+    features = [
+        {"properties": {"cd_distrito_municipal": "77", "nm_distrito_municipal": "SANTO AMARO"},
+         "geometry": {"type": "Polygon", "coordinates": _square(west, south, middle, north)}},
+        {"properties": {"cd_distrito_municipal": "11", "nm_distrito_municipal": "FREGUESIA DO O"},
+         "geometry": {"type": "Polygon", "coordinates": _square(middle, south, east, north)}},
+    ]
+    return json.dumps({"features": features}).encode()
+
+
+def _summary(capital_items=3, capital_without=1500, stage="0"):
+    rows = [
+        {"municipio": "São Paulo", "totalItems": capital_items, "clientesTotais": 6000000,
+         "clientesSemLuz": capital_without, "qtdEquipeEmAtividade": 150, "qtdEquipeTotal": 160},
+        {"municipio": "Osasco", "totalItems": 4, "clientesTotais": 350000, "clientesSemLuz": 120,
+         "qtdEquipeEmAtividade": 5, "qtdEquipeTotal": 9},
+        {"municipio": "Embu", "totalItems": 0, "clientesTotais": 120000, "clientesSemLuz": 0,
+         "qtdEquipeEmAtividade": 0, "qtdEquipeTotal": 2},
+        {"municipio": "Vargem Grande", "totalItems": 1, "clientesTotais": 27000, "clientesSemLuz": 2,
+         "qtdEquipeEmAtividade": 1, "qtdEquipeTotal": 1},
+        {"municipio": "Somewhere Else", "totalItems": 9, "clientesTotais": 10, "clientesSemLuz": 9},
+    ]
+    meta = {"lastUpdate": "29/12/2026 09:13:39", "totalMunicipios": 24, "totalEquipes": 172,
+            "estagioOperacao": stage}
+    return json.dumps({"meta": meta, "data": rows}).encode()
+
+
+def _outage(bairro, affected, status="Em preparação", kind="Não Programado", forecast="29/12/2026 11:32:23"):
+    return {"municipio": "São Paulo", "bairro": bairro, "totalAfetados": affected, "totalClientes": 6000000,
+            "status": status, "tipo": kind, "previsao": forecast, "causa": "X", "numeroOcorrencia": "1-1"}
+
+
+def _page(outages, page, pages):
+    meta = {"page": page, "pageSize": 100, "totalPages": pages, "hasNext": page < pages}
+    return json.dumps({"meta": meta, "data": outages}).encode()
+
+
+PAGES = [[_outage("Santo Amaro", 1000), _outage("Santo Amaro", 300, "Em execução", forecast="29/12/2026 14:00:00"),
+          _outage("Freguesia do Ó", 150, "Em deslocamento", "Programado"), _outage("Lugar Nenhum", 50)]]
+
+
+@pytest.fixture
+def layer(monkeypatch):
+    # The made-up outages were updated at 09:13:39 on 29/12/2026: the legend reads them a minute later,
+    # not stale as it would be on the clock of the day the tests run.
+    monkeypatch.setattr(base, "time", types.SimpleNamespace(time=lambda: enel.enel_time("29/12/2026 09:14:39")))
+    made = enel.EnelOutagesLayer()
+    made.enabled = True
+    made.shown = True
+    yield made
+    for name in ("ocorrencias", "municipios", "distritos"):
+        store.path("enel", f"{name}.json").unlink(missing_ok=True)
+
+
+def _serve(monkeypatch, summary=None, pages=PAGES, mesh=None, districts=None, asked=None):
+    def fake_get(url, timeout, min_gap=1.0, if_modified_since=None):
+        if asked is not None:
+            asked.append(url)
+        if url == enel.SUMMARY_URL:
+            answer = summary if summary is not None else _summary()
+        elif url == enel.MESH_URL:
+            answer = mesh if mesh is not None else _mesh()
+        elif url == enel.DISTRICTS_URL:
+            answer = districts if districts is not None else _districts()
+        else:
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+            assert query["municipio"] == ["São Paulo"] and query["sortBy"] == ["totalAfetados"]
+            page = int(query["page"][0])
+            answer = _page(pages[page - 1] if page <= len(pages) else [], page, len(pages))
+        if isinstance(answer, Exception):
+            raise answer
+        return 200, answer, {}
+
+    monkeypatch.setattr(enel, "get", fake_get)
+
+
+def _load(layer, monkeypatch, **kwargs):
+    _serve(monkeypatch, **kwargs)
+    layer.fetch()
+    layer.reload()
+
+
+def _item(layer, item_id):
+    return next(item for item in layer.items if item["id"] == item_id)
+
+
+def test_names_match_the_ibge_codes_and_times_are_read_as_sao_paulo_time():
+    assert enel.municipality_code("Embu") == "3515004"
+    assert enel.municipality_code("Vargem Grande") == "3556453"
+    assert enel.municipality_code("Santana De Parnaiba") == "3547304"
+    assert enel.municipality_code("Embu-Guaçu") == "3515103"
+    assert enel.municipality_code("Guarulhos") is None          # EDP SP's
+    assert len(enel.ENEL_CODES) == 24 and enel.OTHER_CITIES == 15
+    assert enel.enel_time("29/12/2026 09:13:39") == 1798546419.0   # 12:13:39 UTC
+    assert enel.enel_time("soon") is None
+
+
+def test_the_summary_keeps_the_known_municipalities():
+    summary = enel.parse_summary(_summary())
+    assert [city["code"] for city in summary["municipalities"]] == ["3550308", "3534401", "3515004", "3556453"]
+    osasco = summary["municipalities"][1]
+    assert (osasco["total"], osasco["without"], osasco["items"], osasco["teams_active"], osasco["teams"]) == (
+        350000, 120, 4, 5, 9)
+    assert (summary["stage"], summary["teams"]) == ("0", 172)
+    for bad in (b"[]", b"not json", b'{"data": [{"municipio": "Nowhere"}]}'):
+        with pytest.raises(ValueError):
+            enel.parse_summary(bad)
+
+
+def test_the_capital_is_tinted_by_district_and_the_others_as_a_whole(layer, monkeypatch):
+    _load(layer, monkeypatch)
+    ids = sorted(item["id"] for item in layer.items)
+    # Embu and Vargem Grande have no outline in the made-up mesh; Guarulhos is not Enel's.
+    assert ids == ["city-3534401", "district-11", "district-77"]
+    santo_amaro, freguesia = _item(layer, "district-77"), _item(layer, "district-11")
+    assert (santo_amaro["name"], santo_amaro["without"], santo_amaro["items"]) == ("Santo Amaro", 1300, 2)
+    assert santo_amaro["color"] == enel.SCALE[1][1]              # 1,000 to 9,999
+    assert (freguesia["without"], freguesia["planned"], freguesia["color"]) == (150, 1, enel.SCALE[0][1])
+    assert freguesia["name"] == "Freguesia do Ó"            # Enel's spelling, with the accent
+    assert _item(layer, "city-3534401")["color"] == enel.SCALE[0][1]
+    assert enel.colour_of(99) is None and enel.colour_of(10000) == enel.SCALE[2][1]
+    assert layer.capital["unmatched"] == 50                    # "Lugar Nenhum" is no district
+    assert layer.data_time == enel.enel_time("29/12/2026 09:13:39")
+
+
+def test_without_the_districts_the_capital_is_one_area(layer, monkeypatch):
+    _serve(monkeypatch, districts=SourceError("HTTP 503"))
+    with pytest.raises(SourceError, match="GeoSampa"):
+        layer.fetch()
+    layer.reload()
+    assert "city-3550308" in [item["id"] for item in layer.items]
+
+
+def test_the_capital_is_read_up_to_max_pages_biggest_first(layer, monkeypatch):
+    asked = []
+    pages = [[_outage("Santo Amaro", 10)] for _ in range(enel.MAX_PAGES + 2)]
+    _load(layer, monkeypatch, pages=pages, summary=_summary(capital_items=len(pages)), asked=asked)
+    page_calls = [url for url in asked if "municipio=" in url]
+    assert len(page_calls) == enel.MAX_PAGES
+    assert "municipio=S%C3%A3o+Paulo" in page_calls[0]
+    texts = [line.text for line in layer.legend_lines()]
+    assert f"capital: the {enel.MAX_PAGES} biggest of {len(pages)} outages" in texts
+
+
+def test_no_outage_page_is_asked_when_the_capital_has_none(layer, monkeypatch):
+    asked = []
+    _load(layer, monkeypatch, summary=_summary(capital_items=0, capital_without=0), asked=asked)
+    assert not [url for url in asked if "municipio=" in url]
+    assert all(item["without"] == 0 for item in layer.items if item["kind"] == "district")
+
+
+def test_the_tint_and_the_counts_by_zoom(layer, monkeypatch):
+    _load(layer, monkeypatch)
+    wide = layer.render(View(-46.7, -23.6, 96, 160, 50))
+    assert wide.bg_cells and not wide.lines                    # no district edges below their zoom
+    edge_colours = {colour for _lowest, colour in enel.SCALE[0:2]}
+    assert edge_colours <= set(wide.bg_cells.values())          # the edges in the full colours
+    assert [marker.label for marker in wide.markers] == []     # no count below CITY_LABEL_ZOOM
+    city = layer.render(View(-46.7, -23.6, 192, 160, 50))
+    assert city.lines                                          # the district edges
+    assert "120" in [marker.label for marker in city.markers]  # Osasco
+    close = layer.render(View(-46.6, -23.6, 512, 160, 50))
+    assert "1,300" in [marker.label for marker in close.markers]
+
+
+def test_a_click_inside_a_district_and_the_info_boxes(layer, monkeypatch):
+    _load(layer, monkeypatch)
+    layer.render(View(-46.7, -23.6, 512, 120, 40))
+    layer.last_markers = []                                    # only the inside of the ring answers
+    assert [hit[1]["id"] for hit in layer.hit_test_all(60, 20)] == ["district-77"]
+    layer.selected = _item(layer, "district-77")
+    rows = dict(layer.info_rows())
+    assert rows["DISTRICT"] == "Santo Amaro" and rows["WITHOUT POWER"] == "1,300" and rows["OUTAGES"] == "2"
+    assert rows["STATUS"] == "1 preparing · 1 in progress"
+    assert rows["FORECAST"] == "29/12 14:00" and rows["UPDATED"] == "29/12 09:13"
+    assert (rows["STAGE"], rows["SOURCE"]) == ("0", "Enel SP")
+    layer.selected = _item(layer, "city-3534401")
+    rows = dict(layer.info_rows())
+    assert rows["CITY"] == "Osasco" and rows["WITHOUT POWER"] == "120 of 350,000 (0.03%)"
+    assert rows["CREWS"] == "5 at work of 9"
+    with testing.in_language("pt_BR"):
+        rows = dict(layer.info_rows())
+        assert rows["SEM LUZ"] == "120 de 350.000 (0,03%)" and rows["EQUIPES"] == "5 em atividade de 9"
+
+
+def test_the_legend_and_the_credits(layer, monkeypatch):
+    _load(layer, monkeypatch)
+    lines = layer.legend_lines()
+    assert lines[0].text == "Energy · customers without power (Enel SP)"
+    assert lines[0].action == "enel_falta_luz.toggle"
+    assert [item[2] for item in lines[1].legend_items] == ["100–999", "1,000–9,999", "10,000+"]
+    texts = [line.text for line in lines]
+    assert "no tint: under 100, or no open data (EDP SP, Elektro: 15 cities)" in texts
+    assert "capital: 50 without power in no district" in texts
+    assert layer.credits() == []
+    layer.render(View(-46.7, -23.6, 96, 160, 50))
+    assert layer.credits() == ["Outages: Enel SP", "GeoSampa (CC BY-SA 4.0), City of São Paulo"]
+
+
+def test_nothing_is_asked_while_the_layer_is_off(layer):
+    layer.shown = False
+    assert not layer.is_due()
+
+
+def test_a_failing_enel_keeps_the_last_copy(layer, monkeypatch):
+    _load(layer, monkeypatch)
+    _serve(monkeypatch, summary=SourceError("HTTP 503"))
+    with pytest.raises(SourceError):
+        layer.fetch()
+    layer.reload()
+    assert len(layer.items) == 3
+
+
+def test_outlines_that_cannot_be_read_are_an_error_but_the_data_is_kept(layer, monkeypatch):
+    _serve(monkeypatch, mesh=SourceError("HTTP 500"))
+    with pytest.raises(SourceError, match="IBGE"):
+        layer.fetch()
+    layer.reload()
+    assert [item["kind"] for item in layer.items] == ["district", "district"]   # the capital still draws
+
+
+def test_outlines_are_not_asked_again_while_fresh(layer, monkeypatch):
+    _load(layer, monkeypatch)
+    asked = []
+    _serve(monkeypatch, asked=asked)
+    layer.fetch()
+    assert enel.MESH_URL not in asked and enel.DISTRICTS_URL not in asked
+
+
+def test_a_district_without_an_outage_keeps_geosampa_s_name(layer, monkeypatch):
+    _load(layer, monkeypatch, pages=[[_outage("Santo Amaro", 200)]], summary=_summary(capital_items=1))
+    assert _item(layer, "district-11")["name"] == "Freguesia do O"

@@ -5,7 +5,8 @@ name: Road file
 # (© OpenStreetMap contributors, ODbL 1.0) and writes the file that the plugin downloads. It is published as an asset of
 # a release named roads-<UTC time>, which is never the "latest" release (the Scoop
 # manifest of the bundled Windows build, in TerrascopeBr, uses "latest" there). The plugin takes the newest release that
-# has the asset.
+# has the asset. The same release carries the power grid of the energy group (osm_energia):
+# packaging/roads/build_power.py reads the power lines and substations of the same extract and area.
 
 on:
   schedule:
@@ -16,6 +17,7 @@ on:
     paths:
       - "packaging/roads/**"
       - "src/terrascope_rmsp/roads_format.py"
+      - "src/terrascope_rmsp/power_format.py"
       - ".github/workflows/build-roads.yml"
 
 # One build at a time; a running build is not cancelled.
@@ -56,6 +58,11 @@ jobs:
           python packaging/roads/build_roads.py --source pbf --pbf out/sudeste-latest.osm.pbf \
             --out out/br-viario-rmsp.npz | tee out/build.log
 
+      - name: Build the power grid file
+        run: |
+          python packaging/roads/build_power.py --pbf out/sudeste-latest.osm.pbf \
+            --out out/rmsp-energia.json.gz | tee out/build-power.log
+
       - name: Check the file
         run: |
           python -c "
@@ -66,6 +73,17 @@ jobs:
           print('built', meta['built'], 'ways', meta['stats']['ways'])
           "
           ls -l out/br-viario-rmsp.npz
+
+      - name: Check the power grid file
+        run: |
+          python -c "
+          import sys
+          sys.path.insert(0, 'src')
+          from terrascope_rmsp import power_format
+          meta = power_format.check('out/rmsp-energia.json.gz')
+          print('built', meta['built'], 'stats', meta['stats'])
+          "
+          ls -l out/rmsp-energia.json.gz
 
       - name: Publish the release
         env:
@@ -78,13 +96,16 @@ jobs:
             echo
             echo "© OpenStreetMap contributors. The data is available under the Open Database License (ODbL) 1.0: https://www.openstreetmap.org/copyright"
             echo
-            echo "The plugin downloads this file (the newest release that has it) and keeps it in its cache."
+            echo "Power grid of the energy group (osm_energia): the power lines of 88 kV and more and the substations of the same area, from OpenStreetMap, in rmsp-energia.json.gz."
+            echo
+            echo "The plugin downloads these files (the newest release that has each one) and keeps them in its cache."
             echo
             echo '```'
             grep -E '^(read|wrote)' out/build.log || true
+            grep -E '^(read|wrote)' out/build-power.log || true
             echo '```'
           } > out/notes.md
-          gh release create "$tag" out/br-viario-rmsp.npz --repo "$REPO" --target "${{ github.sha }}" \
+          gh release create "$tag" out/br-viario-rmsp.npz out/rmsp-energia.json.gz --repo "$REPO" --target "${{ github.sha }}" \
             --latest=false --title "Road network $tag" --notes-file out/notes.md
 
       - name: Keep the newest road releases only

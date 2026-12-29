@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 18:55-0300\n"
+"POT-Creation-Date: 2026-12-29 10:05-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -25,135 +25,138 @@ msgstr ""
 msgid "Greater São Paulo: roads, the IAG-USP radar, CGE flooding and city weather, with municipality outlines, INMET warnings and rain and temperature"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:83
+#: src/terrascope_rmsp/sources/cge.py:85
 msgid "watch"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:84
+#: src/terrascope_rmsp/sources/cge.py:86
 msgid "attention"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:85
+#: src/terrascope_rmsp/sources/cge.py:87
 msgid "overflow imminent"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:86
+#: src/terrascope_rmsp/sources/cge.py:88
 msgid "alert"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:279
-#: src/terrascope_rmsp/sources/cge.py:286
+#: src/terrascope_rmsp/sources/cge.py:281
+#: src/terrascope_rmsp/sources/cge.py:288
 msgid "Centre"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:280
-#: src/terrascope_rmsp/sources/cge.py:286
+#: src/terrascope_rmsp/sources/cge.py:282
+#: src/terrascope_rmsp/sources/cge.py:288
 msgid "North zone"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:281
-#: src/terrascope_rmsp/sources/cge.py:286
+#: src/terrascope_rmsp/sources/cge.py:283
+#: src/terrascope_rmsp/sources/cge.py:288
 msgid "West zone"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:282
-#: src/terrascope_rmsp/sources/cge.py:287
+#: src/terrascope_rmsp/sources/cge.py:284
+#: src/terrascope_rmsp/sources/cge.py:289
 msgid "South zone"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:283
-#: src/terrascope_rmsp/sources/cge.py:287
+#: src/terrascope_rmsp/sources/cge.py:285
+#: src/terrascope_rmsp/sources/cge.py:289
 msgid "East zone"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:337
+#: src/terrascope_rmsp/sources/cge.py:342
 msgid "active"
 msgid_plural "active"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/terrascope_rmsp/sources/cge.py:338
+#: src/terrascope_rmsp/sources/cge.py:343
 msgid "none active"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:339
+#: src/terrascope_rmsp/sources/cge.py:344
 msgid "today"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:344
-#: src/terrascope_rmsp/sources/cge.py:789
+#: src/terrascope_rmsp/sources/cge.py:349
+#: src/terrascope_rmsp/sources/cge.py:816
 msgid "passable"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:344
-#: src/terrascope_rmsp/sources/cge.py:789
+#: src/terrascope_rmsp/sources/cge.py:349
+#: src/terrascope_rmsp/sources/cge.py:816
 msgid "impassable"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:346
+#: src/terrascope_rmsp/sources/cge.py:351
 msgid "(over)"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:456
+#: src/terrascope_rmsp/sources/cge.py:461
 msgid "TODAY"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:456
+#: src/terrascope_rmsp/sources/cge.py:461
 msgid "TOMORROW"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:461
+#: src/terrascope_rmsp/sources/cge.py:466
 msgid "(whole city)"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:476
+#: src/terrascope_rmsp/sources/cge.py:481
 msgid "no CGE station in this region"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:485
+#: src/terrascope_rmsp/sources/cge.py:490
 #, python-format
 msgid "rain %s"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:487
+#: src/terrascope_rmsp/sources/cge.py:492
 #, python-format
 msgid "wind %s"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:490
+#: src/terrascope_rmsp/sources/cge.py:495
 msgid "station unavailable"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:492
-#: src/terrascope_rmsp/sources/cge.py:815
-#: src/terrascope_rmsp/sources/cge.py:849
-#: src/terrascope_rmsp/sources/cge.py:859
+#: src/terrascope_rmsp/sources/cge.py:497
+#: src/terrascope_rmsp/sources/cge.py:842
+#: src/terrascope_rmsp/sources/cge.py:876
+#: src/terrascope_rmsp/sources/cge.py:886
+#: src/terrascope_rmsp/sources/enel.py:558
 msgid "FORECAST"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:492
+#: src/terrascope_rmsp/sources/cge.py:497
 msgid "forecast unavailable"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:521
+#: src/terrascope_rmsp/sources/cge.py:539
 msgid "CGE-PMSP monitoring"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:522
+#: src/terrascope_rmsp/sources/cge.py:540
 msgid "CGE REGION"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:780
+#: src/terrascope_rmsp/sources/cge.py:807
+#: src/terrascope_rmsp/sources/enel.py:511
 #: src/terrascope_rmsp/sources/piscinoes.py:235
 msgid "GeoSampa (CC BY-SA 4.0), City of São Paulo"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:800
+#: src/terrascope_rmsp/sources/cge.py:827
 msgid "Floods:"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:807
-#: src/terrascope_rmsp/sources/cge.py:822
+#: src/terrascope_rmsp/sources/cge.py:834
+#: src/terrascope_rmsp/sources/cge.py:849
+#: src/terrascope_rmsp/sources/enel.py:241
 #: src/terrascope_rmsp/sources/mananciais.py:243
 #: src/terrascope_rmsp/sources/mananciais.py:293
 #: src/terrascope_rmsp/sources/mananciais.py:296
@@ -161,67 +164,73 @@ msgstr ""
 #: src/terrascope_rmsp/sources/mananciais.py:314
 #: src/terrascope_rmsp/sources/piscinoes.py:100
 #: src/terrascope_rmsp/sources/piscinoes.py:245
+#: src/terrascope_rmsp/sources/power_grid.py:69
+#: src/terrascope_rmsp/sources/power_grid.py:236
+#: src/terrascope_rmsp/sources/power_grid.py:241
 #: src/terrascope_rmsp/sources/sabesp.py:403
 #: src/terrascope_rmsp/sources/spaguas.py:144
 msgid "N/A"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:808
+#: src/terrascope_rmsp/sources/cge.py:835
 #: src/terrascope_rmsp/sources/piscinoes.py:254
 msgid "REGION"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:810
+#: src/terrascope_rmsp/sources/cge.py:837
 msgid "ZONE"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:811
+#: src/terrascope_rmsp/sources/cge.py:838
 msgid "STATE"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:814
+#: src/terrascope_rmsp/sources/cge.py:841
 #: src/terrascope_rmsp/sources/spaguas.py:148
 msgid "STATION"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:814
-#: src/terrascope_rmsp/sources/cge.py:815
+#: src/terrascope_rmsp/sources/cge.py:841
+#: src/terrascope_rmsp/sources/cge.py:842
 msgid "loading…"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:816
+#: src/terrascope_rmsp/sources/cge.py:843
+#: src/terrascope_rmsp/sources/enel.py:563
 #: src/terrascope_rmsp/sources/piscinoes.py:261
 #: src/terrascope_rmsp/sources/spaguas.py:152
 msgid "UPDATED"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:817
+#: src/terrascope_rmsp/sources/cge.py:844
+#: src/terrascope_rmsp/sources/enel.py:566
 #: src/terrascope_rmsp/sources/mananciais.py:315
 #: src/terrascope_rmsp/sources/piscinoes.py:262
+#: src/terrascope_rmsp/sources/power_grid.py:242
 #: src/terrascope_rmsp/sources/sabesp.py:405
 msgid "SOURCE"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:822
-#: src/terrascope_rmsp/sources/cge.py:826
-#: src/terrascope_rmsp/sources/cge.py:827
+#: src/terrascope_rmsp/sources/cge.py:849
+#: src/terrascope_rmsp/sources/cge.py:853
+#: src/terrascope_rmsp/sources/cge.py:854
 msgid "FLOODS"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:826
+#: src/terrascope_rmsp/sources/cge.py:853
 msgid "none today"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:834
+#: src/terrascope_rmsp/sources/cge.py:861
 msgid "more"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:849
+#: src/terrascope_rmsp/sources/cge.py:876
 msgid "offline"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/cge.py:858
-#: src/terrascope_rmsp/sources/cge.py:859
+#: src/terrascope_rmsp/sources/cge.py:885
+#: src/terrascope_rmsp/sources/cge.py:886
 msgid "unavailable"
 msgstr ""
 
@@ -237,6 +246,99 @@ msgstr ""
 
 #: src/terrascope_rmsp/sources/chuva_online.py:500
 msgid "LIVE"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:93
+msgid "preparing"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:94
+msgid "on the way"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:95
+msgid "in progress"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:251
+msgid "Energy · customers without power (Enel SP)"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:252
+msgid "POWER OUTAGES"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:509
+msgid "Outages: Enel SP"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:522
+#, python-format
+msgid "no tint: under 100, or no open data (EDP SP, Elektro: %d cities)"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:526
+#, python-format
+msgid "capital: the %(read)d biggest of %(total)d outages"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:529
+#, python-format
+msgid "capital: %s without power in no district"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:539
+#: src/terrascope_rmsp/sources/spaguas.py:150
+msgid "CITY"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:541
+#: src/terrascope_rmsp/sources/enel.py:549
+msgid "WITHOUT POWER"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:541
+#, python-format
+msgid "%(count)s of %(total)s (%(share)s)"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:544
+#: src/terrascope_rmsp/sources/enel.py:550
+msgid "OUTAGES"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:545
+msgid "CREWS"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:545
+#, python-format
+msgid "%(active)d at work of %(total)d"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:548
+msgid "DISTRICT"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:554
+msgid "STATUS"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:556
+msgid "PLANNED"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:561
+msgid "READING"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:561
+#, python-format
+msgid "partial: the %(read)d biggest of %(total)d outages"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/enel.py:565
+msgid "STAGE"
 msgstr ""
 
 #: src/terrascope_rmsp/sources/mananciais.py:62
@@ -364,6 +466,74 @@ msgstr ""
 msgid "BUILT"
 msgstr ""
 
+#: src/terrascope_rmsp/sources/power_grid.py:46
+msgid "345 kV and up"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/power_grid.py:47
+msgid "230 kV"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/power_grid.py:48
+msgid "138 kV"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/power_grid.py:49
+msgid "88 kV"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/power_grid.py:57
+msgid "transmission"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/power_grid.py:58
+msgid "distribution"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/power_grid.py:59
+msgid "transition (overhead to underground)"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/power_grid.py:60
+msgid "converter"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/power_grid.py:61
+msgid "compensation"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/power_grid.py:62
+msgid "switching"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/power_grid.py:91
+msgid "Energy · power grid (OpenStreetMap)"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/power_grid.py:92
+msgid "SUBSTATION"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/power_grid.py:221
+msgid "substation"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/power_grid.py:236
+msgid "NAME"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/power_grid.py:238
+msgid "OPERATOR"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/power_grid.py:239
+msgid "VOLTAGE"
+msgstr ""
+
+#: src/terrascope_rmsp/sources/power_grid.py:241
+msgid "KIND"
+msgstr ""
+
 #: src/terrascope_rmsp/sources/roads.py:61
 msgid "motorway"
 msgstr ""
@@ -388,11 +558,11 @@ msgstr ""
 msgid "local streets"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/roads.py:98
+#: src/terrascope_rmsp/sources/roads.py:99
 msgid "Roads (OSM)"
 msgstr ""
 
-#: src/terrascope_rmsp/sources/roads.py:99
+#: src/terrascope_rmsp/sources/roads.py:100
 msgid "ROAD"
 msgstr ""
 
@@ -476,10 +646,6 @@ msgstr ""
 
 #: src/terrascope_rmsp/sources/spaguas.py:149
 msgid "OWNER"
-msgstr ""
-
-#: src/terrascope_rmsp/sources/spaguas.py:150
-msgid "CITY"
 msgstr ""
 
 #: src/terrascope_rmsp/sources/spaguas.py:151

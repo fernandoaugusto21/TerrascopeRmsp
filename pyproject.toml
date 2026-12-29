@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 [project]
 name = "terrascope-rmsp"
 version = "0.1.0"
-description = "Greater São Paulo (RMSP) layers and a GRANDE SP tab for Terrascope: roads, the IAG-USP radar, CGE flooding and city weather, SP Águas gauges."
+description = "Greater São Paulo (RMSP) layers and a GRANDE SP tab for Terrascope: roads, the IAG-USP radar, CGE flooding and city weather, sanitation, power outages and the power grid."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -55,6 +55,11 @@ sabesp_pressao = "terrascope_rmsp.sources.sabesp:SabespSectorsLayer"
 # the other in the draw order and the legend: piscinões, mananciais, pressão.
 geosampa_piscinoes = "terrascope_rmsp.sources.piscinoes:DetentionReservoirsLayer"
 sabesp_mananciais = "terrascope_rmsp.sources.mananciais:SabespReservoirsLayer"
+# The energy group (#46): drawn after the layers that tint the map (draw_after), so a tint the user
+# switches on is not hidden under the radar, the CGE regions or the INMET warnings; the power grid
+# after the outages, its lines over their tint. They come last in the legend.
+enel_falta_luz = "terrascope_rmsp.sources.enel:EnelOutagesLayer"
+osm_energia = "terrascope_rmsp.sources.power_grid:PowerGridLayer"
 
 [project.entry-points."terrascope.weather_providers"]
 # The CGE for the municipality of São Paulo, ahead of TerrascopeBrCore's INMET provider
