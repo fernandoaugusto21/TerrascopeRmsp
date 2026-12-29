@@ -46,6 +46,15 @@ def _districts():
     return json.dumps({"features": features}).encode()
 
 
+def _households(santo_amaro=30000, freguesia=10000):
+    # As IBGE's table 9922 answers: 40,000 households, scaled to the capital's 6,000,000 customers (x150).
+    series = [{"localidade": {"id": "355030877", "nome": "Santo Amaro - São Paulo - SP"},
+               "serie": {"2022": str(santo_amaro)}},
+              {"localidade": {"id": "355030811", "nome": "Freguesia do Ó - São Paulo - SP"},
+               "serie": {"2022": str(freguesia)}}]
+    return json.dumps([{"id": "381", "resultados": [{"series": series}]}]).encode()
+
+
 def _summary(capital_items=3, capital_without=1500, stage="0"):
     rows = [
         {"municipio": "São Paulo", "totalItems": capital_items, "clientesTotais": 6000000,
@@ -86,11 +95,11 @@ def layer(monkeypatch):
     made.enabled = True
     made.shown = True
     yield made
-    for name in ("ocorrencias", "municipios", "distritos"):
+    for name in ("ocorrencias", "municipios", "distritos", "domicilios"):
         store.path("enel", f"{name}.json").unlink(missing_ok=True)
 
 
-def _serve(monkeypatch, summary=None, pages=PAGES, mesh=None, districts=None, asked=None):
+def _serve(monkeypatch, summary=None, pages=PAGES, mesh=None, districts=None, asked=None, households=None):
     def fake_get(url, timeout, min_gap=1.0, if_modified_since=None):
         if asked is not None:
             asked.append(url)
@@ -100,6 +109,8 @@ def _serve(monkeypatch, summary=None, pages=PAGES, mesh=None, districts=None, as
             answer = mesh if mesh is not None else _mesh()
         elif url == enel.DISTRICTS_URL:
             answer = districts if districts is not None else _districts()
+        elif url == enel.HOUSEHOLDS_URL:
+            answer = households if households is not None else _households()
         else:
             query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
             assert query["municipio"] == ["São Paulo"] and query["sortBy"] == ["totalAfetados"]
@@ -187,18 +198,48 @@ def test_no_outage_page_is_asked_when_the_capital_has_none(layer, monkeypatch):
     assert all(item["without"] == 0 for item in layer.items if item["kind"] == "district")
 
 
-def test_the_tint_and_the_counts_by_zoom(layer, monkeypatch):
+def test_the_households_of_the_districts():
+    assert enel.parse_households(json.loads(_households())) == {"santo amaro": 30000, "freguesia do o": 10000}
+    for bad in ([], [{"resultados": []}], [{"resultados": [{"series": [{"serie": {"2022": "-"}}]}]}]):
+        with pytest.raises(ValueError):
+            enel.parse_households(bad)
+
+
+def test_braille_outlines_in_the_class_colours_and_no_painted_cells(layer, monkeypatch):
     _load(layer, monkeypatch)
     wide = layer.render(View(-46.7, -23.6, 96, 160, 50))
-    assert wide.bg_cells and not wide.lines                    # no district edges below their zoom
-    edge_colours = {colour for _lowest, colour in enel.SCALE[0:2]}
-    assert edge_colours <= set(wide.bg_cells.values())          # the edges in the full colours
-    assert [marker.label for marker in wide.markers] == []     # no count below CITY_LABEL_ZOOM
+    assert not wide.bg_cells and not wide.lines                # no painted cells (#64)
+    # Freguesia do Ó (150) and Osasco (120) in the first class, Santo Amaro (1,300) in the second, on top;
+    # no grey district edges below their zoom.
+    assert [colour for _lines, colour in wide.line_layers] == [enel.SCALE[0][1], enel.SCALE[1][1]]
+    assert all(any(char != "\u2800" and char != " " for char in "".join(lines)) for lines, _ in wide.line_layers)
+    assert [marker.label for marker in wide.markers] == []     # no label below CITY_LABEL_ZOOM
     city = layer.render(View(-46.7, -23.6, 192, 160, 50))
-    assert city.lines                                          # the district edges
-    assert "120" in [marker.label for marker in city.markers]  # Osasco
+    assert [colour for _lines, colour in city.line_layers] == [enel.OUTLINE_COLOR, enel.SCALE[0][1],
+                                                               enel.SCALE[1][1]]
+    assert "[120][0.03%]" in [marker.label for marker in city.markers]   # Osasco: a municipality, no name
     close = layer.render(View(-46.6, -23.6, 512, 160, 50))
-    assert "1,300" in [marker.label for marker in close.markers]
+    labels = [marker.label for marker in close.markers]
+    assert "Santo Amaro [1,300][≈0.03%]" in labels and "Freguesia do Ó [150][≈0.01%]" in labels
+
+
+def test_every_district_with_customers_without_power_is_labelled(layer, monkeypatch):
+    _load(layer, monkeypatch, pages=[[_outage("Santo Amaro", 200), _outage("Freguesia do Ó", 40)]],
+          summary=_summary(capital_items=2))
+    close = layer.render(View(-46.6, -23.6, 512, 160, 50))
+    # Under 100 too; 40 of an estimated 1,500,000 rounds to 0.00%: shown as under 0.01%.
+    assert "Freguesia do Ó [40][<0.01%]" in [marker.label for marker in close.markers]
+    assert [colour for _lines, colour in close.line_layers] == [enel.OUTLINE_COLOR, enel.SCALE[0][1]]
+
+
+def test_without_the_households_the_districts_show_no_share(layer, monkeypatch):
+    _load(layer, monkeypatch, households=SourceError("HTTP 500"))   # not an error of the layer
+    close = layer.render(View(-46.6, -23.6, 512, 160, 50))
+    assert "Santo Amaro [1,300]" in [marker.label for marker in close.markers]
+    layer.selected = _item(layer, "district-77")
+    rows = dict(layer.info_rows())
+    assert rows["WITHOUT POWER"] == "1,300" and "CUSTOMERS" not in rows
+    assert "Households: IBGE, Censo 2022" not in layer.credits()
 
 
 def test_a_click_inside_a_district_and_the_info_boxes(layer, monkeypatch):
@@ -208,7 +249,10 @@ def test_a_click_inside_a_district_and_the_info_boxes(layer, monkeypatch):
     assert [hit[1]["id"] for hit in layer.hit_test_all(60, 20)] == ["district-77"]
     layer.selected = _item(layer, "district-77")
     rows = dict(layer.info_rows())
-    assert rows["DISTRICT"] == "Santo Amaro" and rows["WITHOUT POWER"] == "1,300" and rows["OUTAGES"] == "2"
+    assert rows["DISTRICT"] == "Santo Amaro" and rows["OUTAGES"] == "2"
+    assert rows["WITHOUT POWER"] == "1,300 of ≈4,500,000 (≈0.03%)"
+    assert rows["CUSTOMERS"] == ("estimated: 30,000 households (IBGE, Censo 2022), scaled to Enel's total "
+                                 "for the capital")
     assert rows["STATUS"] == "1 preparing · 1 in progress"
     assert rows["FORECAST"] == "29/12 14:00" and rows["UPDATED"] == "29/12 09:13"
     assert (rows["STAGE"], rows["SOURCE"]) == ("0", "Enel SP")
@@ -228,11 +272,12 @@ def test_the_legend_and_the_credits(layer, monkeypatch):
     assert lines[0].action == "enel_falta_luz.toggle"
     assert [item[2] for item in lines[1].legend_items] == ["100–999", "1,000–9,999", "10,000+"]
     texts = [line.text for line in lines]
-    assert "no tint: under 100, or no open data (EDP SP, Elektro: 15 cities)" in texts
+    assert "no outline: under 100, or no open data (EDP SP, Elektro: 15 cities)" in texts
     assert "capital: 50 without power in no district" in texts
     assert layer.credits() == []
     layer.render(View(-46.7, -23.6, 96, 160, 50))
-    assert layer.credits() == ["Outages: Enel SP", "GeoSampa (CC BY-SA 4.0), City of São Paulo"]
+    assert layer.credits() == ["Outages: Enel SP", "GeoSampa (CC BY-SA 4.0), City of São Paulo",
+                               "Households: IBGE, Censo 2022"]
 
 
 def test_nothing_is_asked_while_the_layer_is_off(layer):
@@ -262,7 +307,7 @@ def test_outlines_are_not_asked_again_while_fresh(layer, monkeypatch):
     asked = []
     _serve(monkeypatch, asked=asked)
     layer.fetch()
-    assert enel.MESH_URL not in asked and enel.DISTRICTS_URL not in asked
+    assert enel.MESH_URL not in asked and enel.DISTRICTS_URL not in asked and enel.HOUSEHOLDS_URL not in asked
 
 
 def test_a_district_without_an_outage_keeps_geosampa_s_name(layer, monkeypatch):

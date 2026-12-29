@@ -42,7 +42,7 @@ names, as on the WEATHER tab.
 | `sabesp_pressao` | (legend switch) | Sabesp, the water supply sectors under pressure reduction (ARSESP Deliberation 1.864/2026), the KMZ of its reduction map | checked once a day (If-Modified-Since); kept for offline use | off when the tab opens; each sector tinted with its hours of reduced pressure, grey outlines, names from zoom 512; click a sector for its regional and reduction window (see below) |
 | `sabesp_mananciais` | (legend switch) | Sabesp's reservoir portal (mananciais.sabesp.com.br), public JSON API: useful volume, the day's change and rain, the month's rain against its mean, per production system | every hour while on (the data change once a day; systems and stations once a week); kept for offline use | off when the tab opens; one mark per system at its dam, coloured by volume (below 20%, 20–40%, 40–60%, 60% or more), with its name and volume; click for the day's figures (see below) |
 | `geosampa_piscinoes` | (legend switch) | GeoSampa `geoportal:reservatorio_amortecimento` (WFS, CC BY-SA 4.0): the 72 detention reservoirs (piscinões) of the city of São Paulo | 30 days; kept for offline use | off when the tab opens; outlines always, marks from zoom 128, names from 1024; click for the volume, stream, basin, who runs it and whether it is monitored in real time |
-| `enel_falta_luz` | (legend switch) | Enel SP's outage map (the servlet behind its public page): customers without power, outages and crews, per municipality, and the capital's open outages by neighbourhood; outlines from the IBGE mesh and GeoSampa's 96 districts | 10 min (outlines: 30 days); kept for offline use | off when the tab opens; the 24 municipalities Enel serves tinted by customers without power (100–999, 1,000–9,999, 10,000+), the capital by district; counts from zoom 128 (municipalities) and 300 (districts); click for the figures (see below) |
+| `enel_falta_luz` | (legend switch) | Enel SP's outage map (the servlet behind its public page): customers without power, outages and crews, per municipality, and the capital's open outages by neighbourhood; outlines from the IBGE mesh and GeoSampa's 96 districts | 10 min (outlines: 30 days); kept for offline use | off when the tab opens; the 24 municipalities Enel serves outlined in braille by customers without power (100–999, 1,000–9,999, 10,000+), the capital by district; labels `[count][share]` from zoom 128 (municipalities) and `Name [count][≈share]` from 300 (districts, share estimated from the IBGE Censo 2022); click for the figures (see below) |
 | `osm_energia` | (legend switch) | OpenStreetMap power lines of 88 kV and more and substations of the 39 municipalities (ODbL), a file built weekly with the road file | once a week at most; kept for offline use | off when the tab opens; one colour per voltage class (345 kV or more and 230 kV from zoom 16, 138 kV from 48, 88 kV from 96), substations from 256, their names from 1024; click a substation for its operator and voltage |
 
 The layer names keep the `br_` prefix they had in TerrascopeBr: the draw order (sorted by name across the installed
@@ -130,13 +130,24 @@ Two layers make up the energy group (#46): the customers without power (`enel_fa
 over the radar, the CGE regions and the INMET warnings (`draw_after`), the grid over the outages.
 
 **Customers without power.** Enel SP's outage page reads a servlet with no key; the layer reads its summary
-(`ocorrencias?site=pt-saopaulo`) every 10 minutes while it is on. A municipality is tinted by the number of its
-customers without power, not by their share: the summary's customer total is the municipality's, so a share would be
-tiny everywhere. Under 100, there is no tint. In the capital, the open outages are read biggest first, up to 5 pages
-of 100, and summed by district: the neighbourhood names of the outages are GeoSampa's district names. Above that, the
-legend and the district box say the reading is partial. The other 15 municipalities of the RMSP are served by EDP SP
-and Elektro, which publish no open outage data; they stay untinted, with a note in the legend. The operation stage
-(`estagioOperacao`) is shown as it comes: it has been 0 in every reading so far, and nothing public says what each value means.
+(`ocorrencias?site=pt-saopaulo`) every 10 minutes while it is on. A municipality with 100 or more customers without
+power is outlined in braille in the colour of its class, chosen by the number, not by the share. The class comes
+from the number because the share is tiny everywhere: Carapicuíba had 806 of 177,525 (0.45%). Nothing is painted
+under the outline. In the capital, the open outages are read biggest first, up to 5 pages of 100, and summed by
+district: the neighbourhood names of the outages are GeoSampa's district names. Above that, the legend and the
+district box say the reading is partial.
+
+Every area with someone without power is labelled from zoom 128 for municipalities and 300 for districts: a
+municipality as `[806][0,45%]`, since the temperature layer already names it, and a district as
+`Vila Mariana [1.191][≈1,46%]`. Enel gives no customer total per district: every outage carries the capital's. The
+district share is therefore an estimate. It uses the district's occupied private households from the IBGE Censo
+2022 (table 9922), scaled so the 96 add up to Enel's total for the capital, about 1.41 customers a household. The
+district box says so. A label that would touch another layer's is left out, the biggest first; a click on the area
+still shows it.
+
+The other 15 municipalities of the RMSP are served by EDP SP and Elektro, which publish no open outage data; they
+have no outline, with a note in the legend. The operation stage (`estagioOperacao`) is shown as it comes: it has
+been 0 in every reading so far, and nothing public says what each value means.
 
 Enel's general terms of use forbid copying or retransmitting the site's content without a written licence. The layer
 only shows each user what Enel's own page would show them, asks little (one summary every 10 minutes, the capital's

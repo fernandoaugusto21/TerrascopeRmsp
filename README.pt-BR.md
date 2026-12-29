@@ -42,7 +42,7 @@ mapa base, como na aba CLIMA.
 | `sabesp_pressao` | (chave na legenda) | Sabesp, setores de abastecimento com redução de pressão (Deliberação ARSESP nº 1.864/2026), o KMZ do mapa de redução | consultado uma vez por dia (If-Modified-Since); guardado para uso offline | desligada ao abrir a aba; cada setor colorido pelas horas de pressão reduzida, contornos cinza, nomes a partir do zoom 512; clique num setor para ver a regional e o horário da redução (veja abaixo) |
 | `sabesp_mananciais` | (chave na legenda) | portal de mananciais da Sabesp (mananciais.sabesp.com.br), API JSON pública: volume útil, variação e chuva do dia, chuva do mês contra a média, por sistema produtor | a cada hora enquanto ligada (os dados mudam uma vez por dia; sistemas e postos, uma vez por semana); guardado para uso offline | desligada ao abrir a aba; uma marca por sistema na sua barragem, colorida pelo volume (abaixo de 20%, 20–40%, 40–60%, 60% ou mais), com nome e volume; clique para ver os números do dia (veja abaixo) |
 | `geosampa_piscinoes` | (chave na legenda) | GeoSampa `geoportal:reservatorio_amortecimento` (WFS, CC BY-SA 4.0): os 72 piscinões da cidade de São Paulo | 30 dias; guardado para uso offline | desligada ao abrir a aba; contornos sempre, marcas a partir do zoom 128, nomes a partir do 1024; clique para ver volume, córrego, bacia, gestão e se há monitoramento em tempo real |
-| `enel_falta_luz` | (chave na legenda) | Mapa de ocorrências da Enel SP (o servlet por trás da página pública): clientes sem luz, ocorrências e equipes por município, e as ocorrências abertas da capital por bairro; contornos da malha do IBGE e dos 96 distritos do GeoSampa | 10 min (contornos: 30 dias); guardado para uso offline | desligada ao abrir a aba; os 24 municípios atendidos pela Enel pintados pelos clientes sem luz (100–999, 1.000–9.999, 10.000+), a capital por distrito; contagens a partir do zoom 128 (municípios) e 300 (distritos); clique para ver os números (veja abaixo) |
+| `enel_falta_luz` | (chave na legenda) | Mapa de ocorrências da Enel SP (o servlet por trás da página pública): clientes sem luz, ocorrências e equipes por município, e as ocorrências abertas da capital por bairro; contornos da malha do IBGE e dos 96 distritos do GeoSampa | 10 min (contornos: 30 dias); guardado para uso offline | desligada ao abrir a aba; os 24 municípios atendidos pela Enel contornados em braille pelos clientes sem luz (100–999, 1.000–9.999, 10.000+), a capital por distrito; rótulos `[contagem][fração]` a partir do zoom 128 (municípios) e `Nome [contagem][≈fração]` a partir do 300 (distritos, fração estimada pelo Censo 2022 do IBGE); clique para ver os números (veja abaixo) |
 | `osm_energia` | (chave na legenda) | Linhas de transmissão de 88 kV ou mais e subestações do OpenStreetMap nos 39 municípios (ODbL), um arquivo gerado toda semana junto com o do viário | no máximo uma vez por semana; guardado para uso offline | desligada ao abrir a aba; uma cor por classe de tensão (345 kV ou mais e 230 kV a partir do zoom 16, 138 kV do 48, 88 kV do 96), subestações a partir do 256, nomes a partir do 1024; clique numa subestação para ver a operadora e a tensão |
 
 Os nomes das camadas mantêm o prefixo `br_` que tinham no TerrascopeBr: a ordem de desenho (por nome, entre os
@@ -132,13 +132,24 @@ Duas camadas formam o grupo de energia (#46): os clientes sem luz (`enel_falta_l
 desenhadas por último, sobre o radar, as regiões do CGE e os avisos do INMET (`draw_after`), a rede sobre as faltas.
 
 **Clientes sem luz.** A página de ocorrências da Enel SP lê um servlet sem chave; a camada lê o resumo
-(`ocorrencias?site=pt-saopaulo`) a cada 10 minutos enquanto ligada. O município é pintado pelo número de clientes sem
-luz, não pela fração: o total de clientes do resumo é o do município, e a fração seria mínima em todo lugar. Abaixo de
-100, fica sem cor. Na capital, as ocorrências abertas são lidas das maiores para as menores, até 5 páginas de 100, e
-somadas por distrito: os bairros das ocorrências são os nomes dos distritos do GeoSampa. Acima disso, a legenda e a
-caixa do distrito avisam que a leitura é parcial. Os outros 15 municípios da RMSP são atendidos pela EDP SP e pela
-Elektro, que não publicam dados abertos de ocorrências; ficam sem cor, com nota na legenda. O estágio da operação
-(`estagioOperacao`) aparece como vem: veio 0 em todas as leituras até agora, e nada público diz o que cada valor significa.
+(`ocorrencias?site=pt-saopaulo`) a cada 10 minutos enquanto ligada. O município com 100 ou mais clientes sem luz
+ganha um contorno em braille na cor da sua faixa, escolhida pelo número, não pela fração. A faixa vem do número
+porque a fração é mínima em todo lugar: Carapicuíba teve 806 de 177.525 (0,45%). Nada é pintado sob o contorno. Na
+capital, as ocorrências abertas são lidas das maiores para as menores, até 5 páginas de 100, e somadas por distrito:
+os bairros das ocorrências são os nomes dos distritos do GeoSampa. Acima disso, a legenda e a caixa do distrito
+avisam que a leitura é parcial.
+
+Toda área com alguém sem luz ganha rótulo a partir do zoom 128 nos municípios e do 300 nos distritos: o município
+como `[806][0,45%]`, porque a camada de temperatura já mostra o nome, e o distrito como
+`Vila Mariana [1.191][≈1,46%]`. A Enel não dá o total de clientes por distrito: toda ocorrência traz o da capital.
+Por isso, a fração do distrito é uma estimativa. Ela usa os domicílios particulares ocupados de cada distrito no
+Censo 2022 do IBGE (tabela 9922), ajustados para que os 96 somem o total da Enel na capital, cerca de 1,41 cliente
+por domicílio. A caixa do distrito avisa disso. Um rótulo que encostaria no de outra camada fica de fora, com
+prioridade para os maiores; o clique na área continua mostrando os números.
+
+Os outros 15 municípios da RMSP são atendidos pela EDP SP e pela Elektro, que não publicam dados abertos de
+ocorrências; ficam sem contorno, com nota na legenda. O estágio da operação (`estagioOperacao`) aparece como vem:
+veio 0 em todas as leituras até agora, e nada público diz o que cada valor significa.
 
 Os termos gerais de uso da Enel proíbem copiar ou retransmitir o conteúdo do site sem licença escrita. A camada só
 mostra a cada usuário o que a própria página da Enel mostraria a ele, pede pouco (um resumo a cada 10 minutos, as
