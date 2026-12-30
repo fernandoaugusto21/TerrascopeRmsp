@@ -12,13 +12,14 @@ import urllib.parse
 import pytest
 
 from terrascope import testing
-from terrascope.api import View
+from terrascope.api import CFG, LayerRender, Marker, View
 
 from terrascope_rmsp import store
 from terrascope_rmsp.sources import enel
 from terrascope_rmsp.sources.cge import CITY_POINT
-from terrascope_br_core import base
+from terrascope_br_core import base, drawn
 from terrascope_br_core.net import SourceError
+from terrascope_br_core.sources import inmet
 
 CAPITAL_BOX = (-46.8, -23.8, -46.4, -23.4)       # west, south, east, north
 OSASCO_BOX = (-47.0, -23.6, -46.85, -23.45)
@@ -206,10 +207,12 @@ def test_the_households_of_the_districts():
             enel.parse_households(bad)
 
 
-def test_braille_outlines_in_the_class_colours_and_no_painted_cells(layer, monkeypatch):
+def test_braille_outlines_in_the_class_colours_over_a_tint(layer, monkeypatch):
     _load(layer, monkeypatch)
     wide = layer.render(View(-46.7, -23.6, 96, 160, 50))
-    assert not wide.bg_cells and not wide.lines                # no painted cells (#64)
+    assert not wide.lines
+    # Tints only (#77): a cell in the full colour hides the names (#64).
+    assert set(wide.bg_cells.values()) == {_tint(0), _tint(1)}
     # Freguesia do Ó (150) and Osasco (120) in the first class, Santo Amaro (1,300) in the second, on top;
     # no grey district edges below their zoom.
     assert [colour for _lines, colour in wide.line_layers] == [enel.SCALE[0][1], enel.SCALE[1][1]]
@@ -218,7 +221,7 @@ def test_braille_outlines_in_the_class_colours_and_no_painted_cells(layer, monke
     city = layer.render(View(-46.7, -23.6, 192, 160, 50))
     assert [colour for _lines, colour in city.line_layers] == [enel.OUTLINE_COLOR, enel.SCALE[0][1],
                                                                enel.SCALE[1][1]]
-    assert "[120][0.03%]" in [marker.label for marker in city.markers]   # Osasco: a municipality, no name
+    assert "Osasco [120][0.03%]" in [marker.label for marker in city.markers]   # its name is not on the map
     close = layer.render(View(-46.6, -23.6, 512, 160, 50))
     labels = [marker.label for marker in close.markers]
     assert "Santo Amaro [1,300][≈0.03%]" in labels and "Freguesia do Ó [150][≈0.01%]" in labels
@@ -233,6 +236,109 @@ def test_only_areas_with_more_than_75_are_outlined_and_labelled(layer, monkeypat
     assert any(label.startswith("Santo Amaro [2,000]") for label in labels)
     assert any(label.startswith("Freguesia do Ó") for label in labels) is shown
     assert (_item(layer, "district-11")["color"] is not None) is shown
+
+
+CLOSE = View(-46.6, -23.6, 512, 160, 50)
+WIDE = View(-46.7, -23.6, 192, 160, 50)
+
+
+def _tint(level):
+    return inmet.tint(enel.SCALE[level][1], CFG["map"]["land_color"], enel.FILL_STRENGTH)
+
+
+class _Under:
+    enabled = shown = True
+
+
+def _under(name, view, cells=None, markers=()):
+    """A layer under Enel's that drew this in the view."""
+    under = _Under()
+    under.name = name
+    drawn.note(under, view, LayerRender(None, "#000000", markers=list(markers), bg_cells=cells))
+    return under   # kept by the test: a layer that is gone is not read
+
+
+def _city_name(name, x, y):
+    return Marker(x, y, "#ffffff", label=f"• {name}", item={"name": name})
+
+
+def _everywhere(view, colour):
+    return {(x, y): colour for x in range(view.width) for y in range(view.height)}
+
+
+def test_the_fill_goes_over_a_warning_and_under_the_rain_and_the_cge_states(layer, monkeypatch):
+    _load(layer, monkeypatch, pages=[[_outage("Santo Amaro", 1300), _outage("Freguesia do Ó", 40)]],
+          summary=_summary(capital_items=2))
+    assert "enel_falta_luz" == layer.name and "br_inmet_alerts" in layer.draw_after
+    inside, neighbour = (60, 25), (100, 25)                    # Santo Amaro, Freguesia do Ó
+    warning = _under("br_inmet_alerts", CLOSE, _everywhere(CLOSE, "#ffff00"))
+    cells = layer.render(CLOSE).bg_cells
+    assert cells[inside] == _tint(1)
+    assert neighbour not in cells                              # 75 or fewer: the warning stays
+    state = _under("br_pmsp_cge", CLOSE, {inside: "#f9c74f"})
+    assert inside not in layer.render(CLOSE).bg_cells
+    state.shown = False
+    rain = _under("br_global_rain", CLOSE, {inside: "#0000ff"})
+    assert layer.render(CLOSE).bg_cells[inside] == _tint(1)    # the warning hid that rain already
+    warning.shown = False
+    assert inside not in layer.render(CLOSE).bg_cells
+    assert rain.shown
+
+
+def test_the_cells_under_an_outline_are_tinted(layer, monkeypatch):
+    # A warning's edge in the full colour beside the area would hide the line (#77).
+    _load(layer, monkeypatch)
+    render = layer.render(WIDE)
+    lines = [lines for lines, colour in render.line_layers if colour == enel.SCALE[1][1]][0]
+    crossed = {(x, y) for y, line in enumerate(lines) for x, char in enumerate(line) if char not in "\u2800 "}
+    assert crossed and all(render.bg_cells[cell] == _tint(1) for cell in crossed)
+
+
+def test_far_out_nothing_is_filled(layer, monkeypatch):
+    _load(layer, monkeypatch)
+    assert not layer.render(View(-46.7, -23.6, 4, 160, 50)).bg_cells
+
+
+def test_a_label_is_read_over_the_edge_of_a_warning(layer, monkeypatch):
+    _load(layer, monkeypatch)
+    _item(layer, "city-3534401")["lat"] = -23.35               # its label off the area
+    free = layer.render(WIDE)
+    label = next(marker for marker in free.markers if marker.label.startswith("Osasco"))
+    first, second = (label.x, label.y), (label.x + 1, label.y)
+    assert first not in free.bg_cells
+    warning = _under("br_inmet_alerts", WIDE, {first: "#ffff00", second: "#525210"})
+    cells = layer.render(WIDE).bg_cells
+    assert cells[first] == _tint(0) and second not in cells    # only the edge, not the warning's tint
+    assert warning.shown
+
+
+def test_the_count_of_a_municipality_goes_under_its_name(layer, monkeypatch):
+    _load(layer, monkeypatch)
+    names = _under("br_global_temp", WIDE, markers=[_city_name("Osasco", 40, 20)])
+    [count] = [marker for marker in layer.render(WIDE).markers if marker.item["kind"] == "city"]
+    assert (count.label, count.x, count.y) == ("[120][0.03%]", 42, 21)
+    # The selected city has the weather icon, over its label's first character, as a second marker.
+    icon = Marker(40, 20, "#ffffff", label="*", item=None)
+    names = _under("br_global_temp", WIDE, markers=[_city_name("Osasco", 40, 20), icon])
+    assert (40 + enel.NAME_OFFSET, 21) in [(marker.x, marker.y) for marker in layer.render(WIDE).markers]
+    names.shown = False                                        # the temperatures switched off
+    assert "Osasco [120][0.03%]" in [marker.label for marker in layer.render(WIDE).markers]
+
+
+@pytest.mark.parametrize("row, others, expected", (
+    (20, [(44, 21)], (42, 19)),                                # another name on the row below
+    (49, [], (42, 48)),                                        # the last row of the map
+    (20, [(44, 21), (44, 19)], None),                          # no room at all
+))
+def test_a_count_without_room_under_the_name(layer, monkeypatch, row, others, expected):
+    _load(layer, monkeypatch)
+    names = [_city_name("Osasco", 40, row), *(_city_name(f"Other {x} {y}", x, y) for x, y in others)]
+    under = _under("br_global_temp", WIDE, markers=names)
+    counts = [(marker.x, marker.y) for marker in layer.render(WIDE).markers if marker.item["kind"] == "city"]
+    assert counts == ([expected] if expected else [])
+    layer.selected = _item(layer, "city-3534401")              # the selected one always shows
+    assert len([marker for marker in layer.render(WIDE).markers if marker.item["kind"] == "city"]) == 1
+    assert under.shown
 
 
 def test_a_selected_district_of_75_or_fewer_shows_its_label(layer, monkeypatch):
