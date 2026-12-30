@@ -447,8 +447,8 @@ class SabespReservoirsLayer(SourceLayer):
     def credits(self) -> list[str]:
         if not (self.enabled and self.shown and self.drawn):
             return []
-        sabesp = [_("Reservoirs: Sabesp (mananciais.sabesp.com.br)")]
-        return sabesp + ["OpenStreetMap"] if self._water_layers else sabesp
+        # The outlines are OpenStreetMap's, always in the core's own credit line (#89).
+        return [_("Reservoirs: Sabesp (mananciais.sabesp.com.br)")]
 
     # -- legend and info box -------------------------------------------------------------
     def legend_key(self):

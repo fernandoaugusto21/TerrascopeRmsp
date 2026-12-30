@@ -3,9 +3,10 @@
 import pytest
 
 from terrascope import testing
+from terrascope.core.ui.map import attribution_lines
 from terrascope_br_core.net import SourceError
 from terrascope_br_core.sources import ibge, inmet
-from terrascope_rmsp.sources import cge, chuva_online, roads, spaguas
+from terrascope_rmsp.sources import cge, chuva_online, mananciais, roads, spaguas, trilhos
 from terrascope_rmsp.tabs import grande_sp_tabs
 
 LAYER_NAMES = {"br_viario", "br_radar", "br_pmsp_cge", "sabesp_pressao", "geosampa_piscinoes", "sabesp_mananciais",
@@ -90,7 +91,17 @@ def test_the_energy_layers_come_after_the_tints_the_grid_over_the_outages():
     assert outages < grid
 
 
-def test_the_transport_layers_come_last_the_rail_over_the_buses():
+def test_the_transport_layers_come_last_the_buses_after_the_rail():
     names = testing.layer_order()
     grid, buses, rail = (names.index(name) for name in ("osm_energia", "geosampa_onibus", "osm_trilhos"))
-    assert grid < buses < rail
+    assert grid < rail < buses        # the bus layer reads what the rail drew in the frame (#88)
+
+
+def test_the_map_credits_openstreetmap_once():
+    """The core adds OpenStreetMap's credit to every tab; a layer that names it again doubles it (#89)."""
+    rail, water = trilhos.RailLayer(), mananciais.SabespReservoirsLayer()
+    for layer in (rail, water):
+        layer.enabled = layer.shown = layer.drawn = True
+    water._water_layers = [([], "#ffffff")]
+    lines = attribution_lines(testing.tab_credit_line("grande_sp"), rail.credits() + water.credits())
+    assert sum("OpenStreetMap" in line for line in lines) == 1, lines

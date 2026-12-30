@@ -181,7 +181,9 @@ industriais, de tração e de distribuição menor ficam de fora), e grava `rmsp
 
 Duas camadas formam o grupo de transporte (#47): os corredores e terminais de ônibus (`geosampa_onibus`) e a malha de
 trilhos (`osm_trilhos`). Os títulos na legenda começam com "Transporte ·", as duas ficam desligadas ao abrir a aba e são
-desenhadas depois do grupo de energia, os trilhos sobre os corredores.
+desenhadas depois do grupo de energia. A malha de trilhos mantém as suas células: os corredores passam por baixo das
+linhas, e o nome de um terminal fica na linha abaixo do nome da estação (ou acima dele), ou é omitido quando nenhuma das
+duas tem espaço.
 
 **Malha de trilhos.** `packaging/roads/build_rail.py` lê as relações de rota das linhas (metrô 1 a 6, 15 e 17, trens 7 a
 13, o Expresso Aeroporto e o Aeromóvel do aeroporto) no mesmo extrato da Geofabrik do arquivo das vias: os trilhos e as

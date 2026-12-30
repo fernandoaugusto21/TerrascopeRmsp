@@ -60,10 +60,10 @@ sabesp_mananciais = "terrascope_rmsp.sources.mananciais:SabespReservoirsLayer"
 # after the outages, its lines over their tint. They come last in the legend.
 enel_falta_luz = "terrascope_rmsp.sources.enel:EnelOutagesLayer"
 osm_energia = "terrascope_rmsp.sources.power_grid:PowerGridLayer"
-# The transport group (#47), after the energy group for the same reason, the rail lines over the bus
-# corridors.
-geosampa_onibus = "terrascope_rmsp.sources.onibus:BusLayer"
+# The transport group (#47), after the energy group for the same reason. The rail network comes first:
+# the bus layer reads what it drew and keeps clear of it.
 osm_trilhos = "terrascope_rmsp.sources.trilhos:RailLayer"
+geosampa_onibus = "terrascope_rmsp.sources.onibus:BusLayer"
 
 [project.entry-points."terrascope.weather_providers"]
 # The CGE for the municipality of São Paulo, ahead of TerrascopeBrCore's INMET provider
