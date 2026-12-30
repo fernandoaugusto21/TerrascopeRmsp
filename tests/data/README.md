@@ -16,3 +16,8 @@ on 2026-11-22.
 back without spaces, the content unchanged. `geosampa_piscinoes.json`: GeoSampa's
 `geoportal:reservatorio_amortecimento` (WFS 2.0.0, GeoJSON, EPSG:4326), captured on 2026-12-28; the coordinates
 rounded to 6 decimals and the collection's count, time stamp and CRS members removed.
+
+`geosampa_corredores.json` and `geosampa_terminais.json`: GeoSampa's `geoportal:corredor_onibus` and
+`geoportal:terminal_onibus` (WFS 2.0.0, GeoJSON, EPSG:4326), captured on 2026-12-30; treated as the piscinões file.
+`metro_situacao.html`: the list of lines of the Metrô's page
+`https://www.metro.sp.gov.br/wp-content/themes/metrosp/direto-metro.php`, captured on 2026-12-30; only the list kept.

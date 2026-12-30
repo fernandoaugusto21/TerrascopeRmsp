@@ -9,7 +9,7 @@ from terrascope_rmsp.sources import cge, chuva_online, roads, spaguas
 from terrascope_rmsp.tabs import grande_sp_tabs
 
 LAYER_NAMES = {"br_viario", "br_radar", "br_pmsp_cge", "sabesp_pressao", "geosampa_piscinoes", "sabesp_mananciais",
-               "enel_falta_luz", "osm_energia"}
+               "enel_falta_luz", "osm_energia", "geosampa_onibus", "osm_trilhos"}
 CORE_LAYER_NAMES = {"br_global_rain", "br_global_temp", "br_ufs", "br_municipios", "br_inmet_alerts"}
 
 
@@ -57,7 +57,7 @@ def test_rain_and_temperature_are_drawn_under_the_iag_radar():
 def test_the_cge_layer_is_drawn_over_the_municipality_outlines():
     names = testing.layer_order()
     assert names.index("br_municipios") < names.index("br_pmsp_cge")
-    assert cge.CgeAlertsLayer.draw_after == ("br_municipios", "sabesp_pressao")
+    assert {"br_municipios", "sabesp_pressao"} <= set(cge.CgeAlertsLayer.draw_after)
     assert chuva_online.RadarLayer.draw_after == ("br_global_rain", "sabesp_pressao")
 
 
@@ -82,9 +82,15 @@ def test_every_layer_key_is_accepted_by_the_core():
     testing.check_toggle_keys("terrascope-br-core", "terrascope-rmsp")
 
 
-def test_the_energy_layers_come_last_the_grid_over_the_outages():
+def test_the_energy_layers_come_after_the_tints_the_grid_over_the_outages():
     names = testing.layer_order()
     outages, grid = names.index("enel_falta_luz"), names.index("osm_energia")
     for tinted in ("br_radar", "br_pmsp_cge", "br_inmet_alerts", "sabesp_pressao"):
         assert names.index(tinted) < outages, tinted
     assert outages < grid
+
+
+def test_the_transport_layers_come_last_the_rail_over_the_buses():
+    names = testing.layer_order()
+    grid, buses, rail = (names.index(name) for name in ("osm_energia", "geosampa_onibus", "osm_trilhos"))
+    assert grid < buses < rail

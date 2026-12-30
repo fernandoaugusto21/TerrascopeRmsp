@@ -611,3 +611,69 @@ msgstr "CLIENTES"
 
 msgid "estimated: %(households)s households (IBGE, Censo 2022), scaled to Enel's total for the capital"
 msgstr "estimativa: %(households)s domicílios (IBGE, Censo 2022), ajustados ao total da Enel na capital"
+
+msgid "not in the system's volume"
+msgstr "fora do volume do sistema"
+
+msgid "Transport · metro and trains (OpenStreetMap)"
+msgstr "Transporte · metrô e trens (OpenStreetMap)"
+
+msgid "Transport · bus corridors (GeoSampa)"
+msgstr "Transporte · corredores de ônibus (GeoSampa)"
+
+msgid "Line situation: Metrô (metro.sp.gov.br)"
+msgstr "Situação das linhas: Metrô (metro.sp.gov.br)"
+
+msgid "+%d more"
+msgstr "+%d outras"
+
+msgid "no open source"
+msgstr "sem fonte aberta"
+
+msgid "LINE"
+msgstr "LINHA"
+
+msgid "STATIONS"
+msgstr "ESTAÇÕES"
+
+msgid "SITUATION"
+msgstr "SITUAÇÃO"
+
+msgid "DETAIL"
+msgstr "DETALHE"
+
+msgid "BUS TERMINAL"
+msgstr "TERMINAL DE ÔNIBUS"
+
+msgid "BUS CORRIDOR"
+msgstr "CORREDOR DE ÔNIBUS"
+
+msgid "city buses"
+msgstr "ônibus municipais"
+
+msgid "metropolitan buses"
+msgstr "ônibus metropolitanos"
+
+msgid "intercity coaches"
+msgstr "ônibus rodoviários"
+
+msgid "city"
+msgstr "municipal"
+
+msgid "metropolitan"
+msgstr "metropolitano"
+
+msgid "planned"
+msgstr "previsto"
+
+msgid "terminal"
+msgstr "terminal"
+
+msgid "ADDRESS"
+msgstr "ENDEREÇO"
+
+msgid "YEAR"
+msgstr "ANO"
+
+msgid "LENGTH"
+msgstr "EXTENSÃO"

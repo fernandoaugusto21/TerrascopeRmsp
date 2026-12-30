@@ -16,7 +16,7 @@ from terrascope_br_core.__main__ import check, report
 PACKAGE = "terrascope-rmsp"
 EXPECTED_TABS = ("grande_sp",)
 EXPECTED_LAYERS = ("br_viario", "br_radar", "br_pmsp_cge", "sabesp_pressao", "geosampa_piscinoes", "sabesp_mananciais",
-                   "enel_falta_luz", "osm_energia")
+                   "enel_falta_luz", "osm_energia", "geosampa_onibus", "osm_trilhos")
 EXPECTED_PROVIDERS = ("rmsp",)
 
 

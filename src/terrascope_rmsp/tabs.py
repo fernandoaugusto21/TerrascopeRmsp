@@ -35,6 +35,8 @@ def grande_sp_tabs() -> list[dict]:
                 "br_pmsp_cge",
                 "enel_falta_luz",
                 "osm_energia",
+                "geosampa_onibus",
+                "osm_trilhos",
             ],
             "detailed": True,
             # The city temperature labels take the place of the basemap's city names (as on the WEATHER tab).

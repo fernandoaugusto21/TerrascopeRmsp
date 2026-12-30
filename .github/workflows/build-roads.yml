@@ -7,6 +7,8 @@ name: Road file
 # manifest of the bundled Windows build, in TerrascopeBr, uses "latest" there). The plugin takes the newest release that
 # has the asset. The same release carries the power grid of the energy group (osm_energia):
 # packaging/roads/build_power.py reads the power lines and substations of the same extract and area.
+# And the water bodies of Sabesp's supply systems (sabesp_mananciais): packaging/roads/build_water.py.
+# And the lines and stations of the metro and trains (osm_trilhos): packaging/roads/build_rail.py.
 
 on:
   schedule:
@@ -18,6 +20,8 @@ on:
       - "packaging/roads/**"
       - "src/terrascope_rmsp/roads_format.py"
       - "src/terrascope_rmsp/power_format.py"
+      - "src/terrascope_rmsp/water_format.py"
+      - "src/terrascope_rmsp/rail_format.py"
       - ".github/workflows/build-roads.yml"
 
 # One build at a time; a running build is not cancelled.
@@ -63,6 +67,16 @@ jobs:
           python packaging/roads/build_power.py --pbf out/sudeste-latest.osm.pbf \
             --out out/rmsp-energia.json.gz | tee out/build-power.log
 
+      - name: Build the water bodies file
+        run: |
+          python packaging/roads/build_water.py --pbf out/sudeste-latest.osm.pbf \
+            --out out/rmsp-mananciais.json.gz | tee out/build-water.log
+
+      - name: Build the rail network file
+        run: |
+          python packaging/roads/build_rail.py --pbf out/sudeste-latest.osm.pbf \
+            --out out/rmsp-trilhos.json.gz | tee out/build-rail.log
+
       - name: Check the file
         run: |
           python -c "
@@ -85,6 +99,28 @@ jobs:
           "
           ls -l out/rmsp-energia.json.gz
 
+      - name: Check the water bodies file
+        run: |
+          python -c "
+          import sys
+          sys.path.insert(0, 'src')
+          from terrascope_rmsp import water_format
+          meta = water_format.check('out/rmsp-mananciais.json.gz')
+          print('built', meta['built'], 'stats', meta['stats'])
+          "
+          ls -l out/rmsp-mananciais.json.gz
+
+      - name: Check the rail network file
+        run: |
+          python -c "
+          import sys
+          sys.path.insert(0, 'src')
+          from terrascope_rmsp import rail_format
+          meta = rail_format.check('out/rmsp-trilhos.json.gz')
+          print('built', meta['built'], 'stats', meta['stats'])
+          "
+          ls -l out/rmsp-trilhos.json.gz
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -98,14 +134,20 @@ jobs:
             echo
             echo "Power grid of the energy group (osm_energia): the power lines of 88 kV and more and the substations of the same area, from OpenStreetMap, in rmsp-energia.json.gz."
             echo
+            echo "Water bodies of the reservoirs layer (sabesp_mananciais): the reservoirs of Sabesp's supply systems and their main rivers, from OpenStreetMap, in rmsp-mananciais.json.gz."
+            echo
+            echo "Rail network of the transport group (osm_trilhos): the lines and stations of the metro and the metropolitan trains, from OpenStreetMap, in rmsp-trilhos.json.gz."
+            echo
             echo "The plugin downloads these files (the newest release that has each one) and keeps them in its cache."
             echo
             echo '```'
             grep -E '^(read|wrote)' out/build.log || true
             grep -E '^(read|wrote)' out/build-power.log || true
+            grep -E '^(read|wrote|river not found)' out/build-water.log || true
+            grep -E '^(read|wrote)' out/build-rail.log || true
             echo '```'
           } > out/notes.md
-          gh release create "$tag" out/br-viario-rmsp.npz out/rmsp-energia.json.gz --repo "$REPO" --target "${{ github.sha }}" \
+          gh release create "$tag" out/br-viario-rmsp.npz out/rmsp-energia.json.gz out/rmsp-mananciais.json.gz out/rmsp-trilhos.json.gz --repo "$REPO" --target "${{ github.sha }}" \
             --latest=false --title "Road network $tag" --notes-file out/notes.md
 
       - name: Keep the newest road releases only

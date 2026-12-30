@@ -59,6 +59,7 @@ from terrascope.api import CFG, CLICK_RADIUS, LayerRender, Marker, SidebarLine, 
 
 from terrascope_rmsp import store
 from terrascope_rmsp._i18n import N_, _, ngettext
+from terrascope_br_core import drawn
 from terrascope_br_core.base import SourceLayer, key
 from terrascope_br_core.geo import Ring, draw_outlines, view_key
 from terrascope_br_core.net import SourceError, get
@@ -552,7 +553,8 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
     info_title = _("CGE REGION")
     credit = "CGE"   # in the tab's credits; GeoSampa is named by credits() while the outlines show
     # The CGE edges cover the IBGE city outlines (#14), and its regions the Sabesp sectors' tint (#25).
-    draw_after = ("br_municipios", "sabesp_pressao")
+    # After the city temperatures and the INMET warnings, to keep the names over them readable (#81).
+    draw_after = ("br_global_temp", "br_inmet_alerts", "br_municipios", "sabesp_pressao")
     refresh_seconds = 300
     stale_after_seconds = 3600
 
@@ -704,7 +706,9 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
             self._outline_key = outline_key
         if self.data_time is None or self.is_stale():
             # Old states are not shown as current; names and flood points still are.
-            return LayerRender(self._outline_lines, OUTLINE_COLOR, markers=self._region_markers(view, set()))
+            markers = self._region_markers(view, set())
+            return LayerRender(self._outline_lines, OUTLINE_COLOR, markers=markers,
+                               bg_cells=self._under_names(view, markers, {}))
         flagged = super().build(view)   # the state markers of the regions in a state
         city = city_label_cells(view)
         for marker in flagged.markers:   # a mark stays on the row of its region's name (#68)
@@ -722,7 +726,21 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         if fill_key != self._fill_key:
             self._fill = self._fill_cells(view)
             self._fill_key = fill_key
-        return LayerRender(self._outline_lines, OUTLINE_COLOR, markers=markers, bg_cells=self._fill)
+        return LayerRender(self._outline_lines, OUTLINE_COLOR, markers=markers,
+                           bg_cells=self._under_names(view, markers, self._fill))
+
+    @staticmethod
+    def _under_names(view: View, markers: list[Marker], fill: dict) -> dict[tuple[int, int], str]:
+        """`fill`, with the cells under a name in a tint where they are in a full colour, a state's
+        or an INMET warning's (inmet.name_cells): the names of the regions and of the municipalities."""
+        warnings = drawn.render_of("br_inmet_alerts", view)
+        cities = drawn.render_of(CITY_LAYER, view)
+        names = [*(cities.markers if cities else ()), *markers]
+        beneath = {cell: colour for cell, colour in ((warnings.bg_cells or {}) if warnings else {}).items()
+                   if cell not in fill}
+        # Each in the tint of its own inside: a state's is stronger than a warning's.
+        under = inmet.name_cells(names, beneath) | inmet.name_cells(names, fill, FILL_STRENGTH)
+        return {**fill, **under} if under else fill
 
     def _fill_cells(self, view: View) -> dict[tuple[int, int], str]:
         """Every region in a state other than "watch" in its state's colour at FILL_STRENGTH

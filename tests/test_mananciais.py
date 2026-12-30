@@ -154,6 +154,26 @@ def test_each_system_is_a_mark_and_its_name_with_the_volume(layer, monkeypatch):
         assert layer.label(rio_claro.item) == "Rio Claro 48%"
 
 
+def test_the_change_of_the_day_has_an_arrow_and_a_colour(layer, monkeypatch):
+    assert mananciais.change_mark(0.16917) == ("↑0.2", "#34c759")
+    assert mananciais.change_mark(-0.06) == ("↓0.1", "#ff453a")
+    # Nothing at the precision shown: neither up nor down, and no "-0.0".
+    assert mananciais.change_mark(0.04) == mananciais.change_mark(-0.04) == ("—0.0", mananciais.NO_DATA_COLOR)
+    assert mananciais.change_mark(None) is None
+    _fetch(layer, monkeypatch)
+    markers = layer.render(RMSP).markers
+    name = next(marker for marker in markers if marker.label == "Cantareira 76%")
+    change = next(marker for marker in markers if marker.item is name.item and marker.label == "↑0.2")
+    # One cell after the volume: the core draws the two together or not at all.
+    assert (change.x, change.y, change.color) == (name.x + len(name.label) + 1, name.y, "#34c759")
+    assert [item["name"] for _distance, item in layer.hit_test_all(change.x + 2, change.y)] == ["Cantareira"]
+    for system in layer.items:
+        system["change"] = None
+    assert not [marker for marker in layer.render(RMSP).markers if marker.label and marker.label[0] in "↑↓—"]
+    with testing.in_language("pt_BR"):
+        assert mananciais.change_mark(0.16917)[0] == "↑0,2"
+
+
 def test_a_click_on_the_name_selects_the_system_and_the_box_shows_the_day(layer, monkeypatch):
     _fetch(layer, monkeypatch)
     render = layer.render(RMSP)
@@ -164,7 +184,7 @@ def test_a_click_on_the_name_selects_the_system_and_the_box_shows_the_day(layer,
     rows = dict(layer.info_rows())
     assert rows["SYSTEM"] == "Guarapiranga" and rows["DAM"] == "Barragem Guarapiranga"
     assert rows["VOLUME"] == "81.9% · 140.2\u00a0hm³"
-    assert rows["CHANGE"] == "-0.06 points in the day"
+    assert rows["CHANGE"] == "↓ -0.06 points in the day"
     assert rows["RAIN MONTH"] == "180\u00a0mm (mean 172 mm)"
     assert rows["DATA OF"] == "28/12/2026" and rows["SOURCE"] == "Sabesp"
     with testing.in_language("pt_BR"):
