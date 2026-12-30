@@ -16,8 +16,8 @@ distrito_municipal; all 78 names matched on 29/12/2026), so the capital is tinte
 other 23 municipalities as a whole, over the IBGE outlines. A "bairro" that names no district is
 counted in the legend only.
 
-The colour of a municipality or a district is its number of customers without power (SCALE), from
-100 on; below that it is not tinted, and its count shows when it is clicked. Enel gives the
+The colour of a municipality or a district is its number of customers without power (SCALE), more than
+75 of them (#69); with fewer it has no outline and no label, and its count shows when it is clicked. Enel gives the
 customers of each municipality, not of each district, so a share is shown in the municipality's info
 box only. The outlines (IBGE's municipal mesh of the state, GeoSampa's districts)
 are downloaded once and looked at again every 30 days.
@@ -41,7 +41,7 @@ from terrascope.api import CLICK_RADIUS, LayerRender, Marker, SidebarLine, View,
 
 from terrascope_rmsp import store
 from terrascope_rmsp._i18n import N_, _
-from terrascope_rmsp.sources.cge import _label_point, thin, title_case
+from terrascope_rmsp.sources.cge import _label_point, city_label_cells, thin, title_case
 from terrascope_rmsp.sources.sabesp import _inside
 from terrascope_br_core.base import SourceLayer, key
 from terrascope_br_core.geo import Ring, draw_outlines, view_key
@@ -84,15 +84,16 @@ ENEL_CODES = {
 OTHER_CITIES = 39 - len(ENEL_CODES)   # served by EDP SP and Neoenergia Elektro
 # Enel's names that are not the IBGE ones once accents and case are set aside.
 ALIASES = {"embu": "3515004", "vargem grande": "3556453"}
-# Customers without power: (lowest count, colour). Below the first one, no tint: on an ordinary day
-# almost every municipality and district has a few dozen (3,402 in the 24 on 29/12/2026, 09:13), and
-# a tint for those covered the whole area.
-SCALE = ((100, "#f9c74f"), (1000, "#f3722c"), (10000, "#c1121f"))
+# Customers without power: (lowest count, colour). Below the first one an area has no outline and no
+# label: on an ordinary day almost every municipality and district has a few dozen (3,402 in the 24 on
+# 29/12/2026, 09:13), and showing those hid the map (#69).
+SCALE = ((76, "#f9c74f"), (1000, "#f3722c"), (10000, "#c1121f"))
 OUTLINE_COLOR = "#8c98a4"
 LABEL_COLOR = "#f0f0f0"
 DISTRICT_OUTLINE_ZOOM = 192.0       # the 96 districts' grey edges; below it the coloured outlines alone
 CITY_LABEL_ZOOM = 128.0             # the label of a municipality: [count][share]
 DISTRICT_LABEL_ZOOM = 300.0         # the label of a district, name [count][share]: three presses of + (1.5 each)
+CLEAR_ROWS = (0, -1, 1, 2)          # rows tried, from its own, for a label the city of São Paulo's would cover
 DISTRICT_ROW = 1                    # the row of a district's label, from its point
 STATUSES = {
     "em preparacao": N_("preparing"),
@@ -503,16 +504,20 @@ class EnelOutagesLayer(SourceLayer):
                            line_layers=list(self._outline_layers) or None)
 
     def _labels(self, view: View, areas: list[dict]) -> list[Marker]:
-        """The label (label_text) of each area with customers without power, from CITY_LABEL_ZOOM on
-        for a municipality and DISTRICT_LABEL_ZOOM for a district, the biggest first; a label that would
-        touch another one is left out, unless it is the selected one."""
+        """The label (label_text) of each area in a class of SCALE, from CITY_LABEL_ZOOM on for a
+        municipality and DISTRICT_LABEL_ZOOM for a district, the biggest first; a label that would touch
+        another one is left out. The selected area with customers without power is always labelled."""
         taken: set = set()
+        # The city's temperature label and the Sé's name under it: an earlier layer draws them, and the
+        # core leaves out a label that touches them, so one there takes the nearest clear row (#69).
+        city = city_label_cells(view)
+        city |= {(x, y + 1) for x, y in city}
         markers = []
         selected_id = self.selected.get("id") if isinstance(self.selected, dict) else None
         for item in sorted(areas, key=lambda item: -item["without"]):
             zoom = CITY_LABEL_ZOOM if item["kind"] == "city" else DISTRICT_LABEL_ZOOM
             selected = item["id"] == selected_id
-            if not item["without"] or not (view.zoom >= zoom or selected):
+            if not item["without"] or not (selected or (item["color"] and view.zoom >= zoom)):
                 continue
             cell = view.to_cell(item["lon"], item["lat"])
             if cell is None:
@@ -521,9 +526,11 @@ class EnelOutagesLayer(SourceLayer):
             # A district's label goes a row below its point: the CGE layer names the subprefeitura,
             # which often has the district's name and centre, at that point.
             row = cell[1] + (DISTRICT_ROW if item["kind"] == "district" else 0)
-            if row >= view.height:
-                continue
             x = cell[0] - len(text) // 2
+            row = next((row + move for move in CLEAR_ROWS
+                        if not any((x + dx, row + move) in city for dx in range(len(text)))), row)
+            if not 0 <= row < view.height:
+                continue
             span = {(x + dx, row) for dx in range(len(text))}
             around = span | {(x - 1, row), (x + len(text), row)}
             if (around & taken and not selected) or x < 0 or x + len(text) > view.width:
@@ -579,8 +586,8 @@ class EnelOutagesLayer(SourceLayer):
         lines = super().legend_lines()
         if not self.key_in_legend():
             return lines
-        lines.append(SidebarLine(text=_("no outline: under 100, or no open data (EDP SP, Elektro: %d cities)")
-                                 % OTHER_CITIES))
+        lines.append(SidebarLine(text=_("not shown: %(most)d or fewer, or no open data (EDP SP, Elektro: %(cities)d cities)")
+                                 % {"most": SCALE[0][0] - 1, "cities": OTHER_CITIES}))
         capital = self.capital
         if capital and capital["read"] < capital["expected"]:
             lines.append(SidebarLine(text=_("capital: the %(read)d biggest of %(total)d outages")
