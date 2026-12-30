@@ -191,7 +191,8 @@ to about 110 m and kept 30 days.
 By region, the layer also shows:
 
 - **The name** of each subprefeitura (the CGE's own spelling), from zoom 128 on; a name that would cover another is
-  left out. Clicking a name, or a flood mark, opens the region in the info box and selects the city of São Paulo
+  left out. The label of the city of São Paulo is at the Sé: a name, mark or flood mark it would cover goes one row
+  below, so the Sé is named under it (#68). Clicking a name, or a flood mark, opens the region in the info box and selects the city of São Paulo
   too (#59): its temperature label is drawn selected and the forecast box shows the city, as a click on that label
   does. A click elsewhere clears both; a click on the city's label selects the city alone.
 - **Flood points of the day** (`alagamentos.jsp`, read every 5 minutes with the states): the CGE lists them by region,
