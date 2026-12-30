@@ -193,7 +193,8 @@ de fora. O horário dos dados é o `Last-Modified` da imagem. Uma mudança no vi
 Por região, a camada também mostra:
 
 - **O nome** de cada subprefeitura (com a grafia do próprio CGE), a partir do zoom 128; um nome que cobriria outro
-  fica de fora. Clicar em um nome, ou numa marca de alagamento, abre a região na caixa de informações e seleciona
+  fica de fora. O rótulo da cidade de São Paulo fica na Sé: um nome, marca ou alagamento que ele cobriria desce uma
+  linha, e assim a Sé aparece logo abaixo dele (#68). Clicar em um nome, ou numa marca de alagamento, abre a região na caixa de informações e seleciona
   também a cidade de São Paulo (#59): o rótulo de temperatura dela aparece selecionado e a caixa de previsão mostra
   a cidade, como um clique nesse rótulo faz. Um clique em outro lugar limpa as duas; um clique no rótulo da cidade
   seleciona só a cidade.
