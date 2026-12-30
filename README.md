@@ -44,6 +44,8 @@ names, as on the WEATHER tab.
 | `geosampa_piscinoes` | (legend switch) | GeoSampa `geoportal:reservatorio_amortecimento` (WFS, CC BY-SA 4.0): the 72 detention reservoirs (piscinões) of the city of São Paulo | 30 days; kept for offline use | off when the tab opens; outlines always, marks from zoom 128, names from 1024; click for the volume, stream, basin, who runs it and whether it is monitored in real time |
 | `enel_falta_luz` | (legend switch) | Enel SP's outage map (the servlet behind its public page): customers without power, outages and crews, per municipality, and the capital's open outages by neighbourhood; outlines from the IBGE mesh and GeoSampa's 96 districts | 10 min (outlines: 30 days); kept for offline use | off when the tab opens; the 24 municipalities Enel serves outlined in braille, with a tint inside, by customers without power (76–999, 1,000–9,999, 10,000+), the capital by district; labels `[count][share]` beside the name from zoom 128 (municipalities) and `Name [count][≈share]` from 300 (districts, share estimated from the IBGE Censo 2022); click for the figures (see below) |
 | `osm_energia` | (legend switch) | OpenStreetMap power lines of 88 kV and more and substations of the 39 municipalities (ODbL), a file built weekly with the road file | once a week at most; kept for offline use | off when the tab opens; one colour per voltage class (345 kV or more and 230 kV from zoom 16, 138 kV from 48, 88 kV from 96), substations from 256, their names from 1024; click a substation for its operator and voltage |
+| `geosampa_onibus` | (legend switch) | GeoSampa `geoportal:corredor_onibus` and `geoportal:terminal_onibus` (WFS, CC BY-SA 4.0): the city's (SPTrans) and the metropolitan (EMTU/ARTESP) bus corridors, and 50 terminals | 30 days; kept for offline use | off when the tab opens; one colour for the city's corridors, one for the metropolitan ones, grey for the planned ones; terminals from zoom 128, names from 512; click for the fields |
+| `osm_trilhos` | (legend switch) | OpenStreetMap lines and stations of the metro and the metropolitan trains (ODbL), a file built weekly with the road file; the situation of lines 1 to 5, 15 and 17 from the Metrô's page | network once a week at most, kept for offline use; situation every 5 min while on | off when the tab opens; one colour per line, stations from zoom 128, names from 512; a line in trouble is named in the legend; click a line or a station for its operator and situation (see below) |
 
 The layer names keep the `br_` prefix they had in TerrascopeBr: the draw order (sorted by name across the installed
 packages) and the on/off choices kept between runs depend on them.
@@ -135,7 +137,7 @@ of São Paulo only, as GeoSampa does.
 ### Energy group
 
 Two layers make up the energy group (#46): the customers without power (`enel_falta_luz`) and the power grid
-(`osm_energia`). Their legend titles start with "Energy ·", they are off when the tab opens, and they are drawn last,
+(`osm_energia`). Their legend titles start with "Energy ·", they are off when the tab opens, and they are drawn near the end,
 over the radar, the CGE regions and the INMET warnings (`draw_after`), the grid over the outages.
 
 **Customers without power.** Enel SP's outage page reads a servlet with no key; the layer reads its summary
@@ -172,6 +174,28 @@ multi-voltage line) and the transmission, distribution, transition, converter, c
 substations (industrial, traction and minor distribution ones are left out), and writes `rmsp-energia.json.gz` (format
 in `src/terrascope_rmsp/power_format.py`). The road workflow publishes it in the same `roads-<time>` release. By hand:
 `python packaging/roads/build_power.py --pbf sudeste-latest.osm.pbf --out out/rmsp-energia.json.gz`.
+
+### Transport group
+
+Two layers make up the transport group (#47): the bus corridors and terminals (`geosampa_onibus`) and the rail network
+(`osm_trilhos`). Their legend titles start with "Transport ·", they are off when the tab opens, and they are drawn after
+the energy group, the rail lines over the corridors.
+
+**Rail network.** `packaging/roads/build_rail.py` reads the route relations of the lines (metro 1 to 6, 15 and 17,
+trains 7 to 13, the Expresso Aeroporto and the airport's Aeromóvel) of the same Geofabrik extract as the road file:
+their tracks and stops. The stops of one name within 600 m are one station. The names, colours and operators of the
+lines are a table in `src/terrascope_rmsp/rail_format.py`, because OpenStreetMap still has former operators on some of
+them. The file is `rmsp-trilhos.json.gz`, published in the same `roads-<time>` release; a line that is not found stops
+the build. By hand: `python packaging/roads/build_rail.py --pbf sudeste-latest.osm.pbf --out out/rmsp-trilhos.json.gz`.
+
+**Situation of the lines.** The Metrô's own page "Direto do Metrô" (no key) lists the lines 1 to 5, 15 and 17, with
+those of its concessionaires. The layer reads it every 5 minutes while it is on, names the Metrô on the map and shows
+the situation as it comes; a reading over 30 minutes old is not shown. The other lines say "no open source": ARTESP's
+status page and API refuse programs, the terms of use of Trivia Trens forbid automated reading, TIC Trens reserves its
+content, and the Direto dos Trens API needs a personal token.
+
+**Buses.** The corridors and terminals are GeoSampa's, as of the day in the info box. Vehicle positions (SPTrans's Olho
+Vivo) need a personal token and are not read.
 
 ### Sabesp pressure reduction
 

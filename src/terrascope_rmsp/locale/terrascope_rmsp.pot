@@ -672,3 +672,66 @@ msgstr ""
 
 msgid "not in the system's volume"
 msgstr ""
+
+msgid "Transport · metro and trains (OpenStreetMap)"
+msgstr ""
+
+msgid "Transport · bus corridors (GeoSampa)"
+msgstr ""
+
+msgid "Line situation: Metrô (metro.sp.gov.br)"
+msgstr ""
+
+msgid "+%d more"
+msgstr ""
+
+msgid "no open source"
+msgstr ""
+
+msgid "LINE"
+msgstr ""
+
+msgid "STATIONS"
+msgstr ""
+
+msgid "SITUATION"
+msgstr ""
+
+msgid "DETAIL"
+msgstr ""
+
+msgid "BUS TERMINAL"
+msgstr ""
+
+msgid "BUS CORRIDOR"
+msgstr ""
+
+msgid "city buses"
+msgstr ""
+
+msgid "metropolitan buses"
+msgstr ""
+
+msgid "intercity coaches"
+msgstr ""
+
+msgid "city"
+msgstr ""
+
+msgid "metropolitan"
+msgstr ""
+
+msgid "planned"
+msgstr ""
+
+msgid "terminal"
+msgstr ""
+
+msgid "ADDRESS"
+msgstr ""
+
+msgid "YEAR"
+msgstr ""
+
+msgid "LENGTH"
+msgstr ""
