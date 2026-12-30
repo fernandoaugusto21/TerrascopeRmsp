@@ -17,7 +17,9 @@ other 23 municipalities as a whole, over the IBGE outlines. A "bairro" that name
 counted in the legend only.
 
 The colour of a municipality or a district is its number of customers without power (SCALE), more than
-75 of them (#69); with fewer it has no outline and no label, and its count shows when it is clicked. Enel gives the
+75 of them (#69); with fewer it has no outline, no fill and no label, and its count shows when it is clicked. The
+inside is a tint of the colour and the outline the colour itself, over the INMET warnings (#77). The count of a
+municipality goes beside its name in the city temperature layer (#78). Enel gives the
 customers of each municipality, not of each district, so a share is shown in the municipality's info
 box only. The outlines (IBGE's municipal mesh of the state, GeoSampa's districts)
 are downloaded once and looked at again every 30 days.
@@ -37,15 +39,19 @@ import unicodedata
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 
-from terrascope.api import CLICK_RADIUS, LayerRender, Marker, SidebarLine, View, format_number
+import numpy as np
+
+from terrascope.api import CFG, CLICK_RADIUS, LayerRender, Marker, SidebarLine, View, format_number
 
 from terrascope_rmsp import store
 from terrascope_rmsp._i18n import N_, _
 from terrascope_rmsp.sources.cge import _label_point, city_label_cells, thin, title_case
 from terrascope_rmsp.sources.sabesp import _inside
+from terrascope_br_core import drawn
 from terrascope_br_core.base import SourceLayer, key
-from terrascope_br_core.geo import Ring, draw_outlines, view_key
+from terrascope_br_core.geo import Ring, dot_codes, draw_outlines, view_key
 from terrascope_br_core.net import SourceError, get
+from terrascope_br_core.sources import inmet
 
 SERVLET_URL = "https://www.enel.com.br/bin/enel/servlet/ocorrencias"
 SITE = "pt-saopaulo"
@@ -93,6 +99,15 @@ LABEL_COLOR = "#f0f0f0"
 DISTRICT_OUTLINE_ZOOM = 192.0       # the 96 districts' grey edges; below it the coloured outlines alone
 CITY_LABEL_ZOOM = 128.0             # the label of a municipality: [count][share]
 DISTRICT_LABEL_ZOOM = 300.0         # the label of a district, name [count][share]: three presses of + (1.5 each)
+# Share of the class colour in the tint inside an area: over inmet.TINT_STRENGTH, to tell the first
+# class from the yellow of a "Perigo Potencial".
+FILL_STRENGTH = 0.36
+FULL_COLOUR = 128                   # a warning's cell with a channel over this is its edge, not its tint
+# Layers under this one, in the order drawn, whose cells the fill replaces (False) or leaves (True):
+# rain and the CGE states are read by their colour, while a warning still shows around the area (#77).
+UNDER = (("br_global_rain", True), ("br_inmet_alerts", False), ("br_pmsp_cge", True))
+TEMPERATURES = "br_global_temp"     # the layer with the names of the municipalities
+NAME_OFFSET = 2                     # the name starts after the dot (or the weather icon) and a blank
 CLEAR_ROWS = (0, -1, 1, 2)          # rows tried, from its own, for a label the city of São Paulo's would cover
 DISTRICT_ROW = 1                    # the row of a district's label, from its point
 STATUSES = {
@@ -252,11 +267,25 @@ def parse_households(payload) -> dict[str, int]:
 
 def label_text(item: dict) -> str:
     """"Santa Cecília [63][≈0,15%]" for a district (the share is an estimate), "[806][0,45%]" for a
-    municipality; without a total, the count alone."""
+    municipality, whose name is on the map already; without a total, the count alone."""
     total = item.get("total") or 0
     share = share_text(item["without"], total, estimated=item["kind"] == "district") if total else ""
     text = f"[{count_text(item['without'])}]" + (f"[{share}]" if share else "")
     return f"{item['name']} {text}" if item["kind"] == "district" else text
+
+
+def _span(x: int, y: int, length: int) -> set[tuple[int, int]]:
+    """The cells of a text, with a blank one at each end."""
+    return {(x + dx, y) for dx in range(-1, length + 1)}
+
+
+def _beside(name: tuple[int, int, int], length: int) -> list[tuple[int, int]]:
+    """Where a count of `length` cells may go beside a municipality's label (column, row, length), the
+    best first: the row below, from the start of the name (after "• "), then above it, then the same
+    rows up to the end of the name."""
+    x, y, width = name
+    start, end = x + NAME_OFFSET, x + width - length
+    return [(start, y + 1), (start, y - 1), (end, y + 1), (end, y - 1)]
 
 
 def colour_of(count: int) -> str | None:
@@ -284,9 +313,10 @@ def clock_text(epoch: float | None) -> str:
 
 
 class EnelOutagesLayer(SourceLayer):
-    # Drawn after the layers that tint the map, so its outlines show over them.
+    # Drawn after the layers that tint the map, so its areas show over them, and after the names of
+    # the municipalities, so the counts go beside them.
     name = "enel_falta_luz"
-    draw_after = ("br_radar", "br_pmsp_cge", "br_inmet_alerts", "sabesp_pressao")
+    draw_after = ("br_global_rain", "br_global_temp", "br_radar", "br_pmsp_cge", "br_inmet_alerts", "sabesp_pressao")
     toggle_key = ""                              # the legend line switches it (every letter is taken)
     switch_action = "enel_falta_luz.toggle"
     source_name = _("Energy · customers without power (Enel SP)")
@@ -304,6 +334,9 @@ class EnelOutagesLayer(SourceLayer):
         self._generation = 0
         self._outline_key = None
         self._outline_layers: list[tuple[list[str], str]] = []
+        self._fill_key = None
+        self._fill: dict[tuple[int, int], str] = {}
+        self._land_mask = None
         self._view: View | None = None
 
     # -- download and cache -----------------------------------------------------------
@@ -478,8 +511,18 @@ class EnelOutagesLayer(SourceLayer):
         super().clear()
         self._outline_key = None
         self._outline_layers = []
+        self._fill_key = None
+        self._fill = {}
 
     # -- drawing --------------------------------------------------------------------------
+    def render_with_land(self, view: View, land_mask, *extra) -> LayerRender:
+        # The fill follows the land or water under the area, as the INMET warnings' (inmet.tint).
+        self._land_mask = land_mask
+        try:
+            return self.render(view)
+        finally:
+            self._land_mask = None
+
     def build(self, view: View) -> LayerRender:
         self._view = view
         areas = [item for item in self.items if item["rings"] and any(ring.touches(view) for ring in item["rings"])]
@@ -487,7 +530,7 @@ class EnelOutagesLayer(SourceLayer):
             return LayerRender(None, OUTLINE_COLOR)
         outline_key = (view_key(view), self._generation)
         if outline_key != self._outline_key:
-            # No painted cells (#64): the grey edges of the districts, then each class's areas outlined in
+            # No cells in the full colour (#64): the grey edges of the districts, then each class's areas outlined in
             # braille in its colour, the worst class last (on top). All in line_layers: the core draws a
             # layer's `lines` after its line_layers, and the grey would cover the colours.
             layers = []
@@ -500,44 +543,111 @@ class EnelOutagesLayer(SourceLayer):
                     layers.append((draw_outlines(rings, view), colour))
             self._outline_layers = layers
             self._outline_key = outline_key
-        return LayerRender(None, OUTLINE_COLOR, markers=self._labels(view, areas),
+        markers = self._labels(view, areas)
+        cells = self._fill_cells(view, areas)
+        return LayerRender(None, OUTLINE_COLOR, markers=markers,
+                           bg_cells=cells | self._label_cells(view, markers, cells),
                            line_layers=list(self._outline_layers) or None)
+
+    def _fill_cells(self, view: View, areas: list[dict]) -> dict[tuple[int, int], str]:
+        """The cells of each area in a class of SCALE, tinted in its colour, the worst class last. The
+        cells its outline crosses are part of it: a warning's full-colour edge would hide the line."""
+        if view.zoom < inmet.TINT_ZOOM:
+            return {}   # there a municipality is about one cell, and the warnings are in full colour
+        mask = self._land_mask
+        colours = (CFG["map"]["land_color"], CFG["map"]["water_color"], CFG["map"].get("transparent_blend_color"))
+        fill_key = (view_key(view), self._generation, None if mask is None else hash(mask.tobytes()), colours)
+        if fill_key != self._fill_key:
+            land = None if mask is None else view.to_cell_coverage(mask) >= 0.5
+            outlines = {colour: lines for lines, colour in self._outline_layers}
+            fill: dict[tuple[int, int], str] = {}
+            for _lowest, colour in SCALE:
+                group = [item["rings"] for item in areas if item["color"] == colour]
+                if not group:
+                    continue
+                cells = set(inmet.warning_cells([{"groups": group, "color": colour}], view, land, edges=False))
+                rows, cols = np.nonzero(dot_codes(outlines[colour], view))
+                cells.update(zip(cols.tolist(), rows.tolist()))
+                on_land, on_water = (inmet.tint(colour, base, FILL_STRENGTH) for base in colours[:2])
+                fill.update({(x, y): on_land if land is None or land[y, x] else on_water for x, y in cells})
+            self._fill, self._fill_key = fill, fill_key
+        left: set[tuple[int, int]] = set()
+        for name, stays in UNDER:
+            under = drawn.render_of(name, view)
+            cells = (under.bg_cells or {}) if under else {}
+            left = left.union(cells) if stays else left.difference(cells)
+        return {cell: colour for cell, colour in self._fill.items() if cell not in left} if left else self._fill
+
+    @staticmethod
+    def _label_cells(view: View, markers: list[Marker], filled: dict) -> dict[tuple[int, int], str]:
+        """The cells where a label crosses the full-colour edge of a warning, on which its letters
+        cannot be read, in the tint of the label's area."""
+        under = drawn.render_of("br_inmet_alerts", view)
+        warnings = (under.bg_cells or {}) if under else {}
+        cells = {}
+        for marker in markers:
+            tint = inmet.tint(marker.item["color"] or OUTLINE_COLOR, CFG["map"]["land_color"], FILL_STRENGTH)
+            for cell in ((marker.x + dx, marker.y) for dx in range(len(marker.label))):
+                if cell in warnings and cell not in filled and max(inmet.shown_colour(warnings[cell])) > FULL_COLOUR:
+                    cells[cell] = tint
+        return cells
 
     def _labels(self, view: View, areas: list[dict]) -> list[Marker]:
         """The label (label_text) of each area in a class of SCALE, from CITY_LABEL_ZOOM on for a
         municipality and DISTRICT_LABEL_ZOOM for a district, the biggest first; a label that would touch
-        another one is left out. The selected area with customers without power is always labelled."""
-        taken: set = set()
-        # The city's temperature label and the Sé's name under it: an earlier layer draws them, and the
-        # core leaves out a label that touches them, so one there takes the nearest clear row (#69).
+        another one is left out. The selected area with customers without power is always labelled.
+        The count of a municipality goes beside its name on the map; where the name is not drawn, the
+        label has it."""
+        names = self._city_names(view)
+        # The core leaves out a label that touches one of an earlier layer: the names of the
+        # municipalities, and the Sé's under the city of São Paulo's (#69).
         city = city_label_cells(view)
-        city |= {(x, y + 1) for x, y in city}
+        blocked = city | {(x, y + 1) for x, y in city}
+        for x, y, length in names.values():
+            blocked |= _span(x, y, length)
+        taken: set = set()
         markers = []
         selected_id = self.selected.get("id") if isinstance(self.selected, dict) else None
         for item in sorted(areas, key=lambda item: -item["without"]):
-            zoom = CITY_LABEL_ZOOM if item["kind"] == "city" else DISTRICT_LABEL_ZOOM
+            is_city = item["kind"] == "city"
+            zoom = CITY_LABEL_ZOOM if is_city else DISTRICT_LABEL_ZOOM
             selected = item["id"] == selected_id
             if not item["without"] or not (selected or (item["color"] and view.zoom >= zoom)):
                 continue
-            cell = view.to_cell(item["lon"], item["lat"])
-            if cell is None:
-                continue
             text = label_text(item)
-            # A district's label goes a row below its point: the CGE layer names the subprefeitura,
-            # which often has the district's name and centre, at that point.
-            row = cell[1] + (DISTRICT_ROW if item["kind"] == "district" else 0)
-            x = cell[0] - len(text) // 2
-            row = next((row + move for move in CLEAR_ROWS
-                        if not any((x + dx, row + move) in city for dx in range(len(text)))), row)
-            if not 0 <= row < view.height:
+            name = names.get(plain(item["name"])) if is_city else None
+            if name:
+                places = _beside(name, len(text))
+            else:
+                if is_city:
+                    text = f"{item['name']} {text}"
+                cell = view.to_cell(item["lon"], item["lat"])
+                if cell is None:
+                    continue
+                # A district's label goes a row below its point: the CGE layer names the subprefeitura,
+                # which often has the district's name and centre, at that point.
+                row = cell[1] + (0 if is_city else DISTRICT_ROW)
+                places = [(cell[0] - len(text) // 2, row + move) for move in CLEAR_ROWS]
+            inside = [(x, y) for x, y in places if 0 <= y < view.height and 0 <= x <= view.width - len(text)]
+            free = [(x, y) for x, y in inside if not _span(x, y, len(text)) & (blocked | taken)]
+            if not free and not (selected and inside):
                 continue
-            span = {(x + dx, row) for dx in range(len(text))}
-            around = span | {(x - 1, row), (x + len(text), row)}
-            if (around & taken and not selected) or x < 0 or x + len(text) > view.width:
-                continue
-            taken |= span
-            markers.append(Marker(x, row, LABEL_COLOR, label=text, item=item, selected=selected))
+            x, y = (free or inside)[0]
+            taken |= {(x + dx, y) for dx in range(len(text))}
+            markers.append(Marker(x, y, LABEL_COLOR, label=text, item=item, selected=selected))
         return markers
+
+    @staticmethod
+    def _city_names(view: View) -> dict[str, tuple[int, int, int]]:
+        """{plain name: (column, row, length) of its label} of the municipalities the temperature layer
+        names in this view."""
+        render = drawn.render_of(TEMPERATURES, view)
+        names: dict[str, tuple[int, int, int]] = {}
+        for marker in render.markers if render else ():
+            # A selected city has a second marker, the weather icon over the label's first character.
+            if marker.label and len(marker.label) > 1 and isinstance(marker.item, dict):
+                names[plain(marker.item.get("name"))] = (int(marker.x), int(marker.y), len(marker.label))
+        return names
 
     def hit_test_all(self, x: int, y: int, radius: float | None = None):
         """A click on a count, or anywhere inside a municipality or district of Enel, selects it."""
