@@ -438,7 +438,7 @@ def _city_row(view):
     return view.to_cell(*cge.CITY_POINT)[1]
 
 
-@pytest.mark.parametrize("zoom", (128, 144, 256, 512, 1024))
+@pytest.mark.parametrize("zoom", (128, 144, 256, 512, 1024, 4096))
 def test_the_se_is_named_on_the_row_below_the_label_of_the_city(layer, zoom):
     _write({})
     layer.reload()

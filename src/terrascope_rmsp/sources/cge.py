@@ -759,13 +759,13 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
     @staticmethod
     def _region_cell(region: dict, cell: tuple[int, int], length: int, city: set[tuple[int, int]]) -> tuple[int, int]:
         """Where a region's mark and text (`length` cells) start: its point, or the row below when
-        the city's label (city_label_cells) would cover them. The Sé then starts under the city's
-        name, clear of its neighbours to the west (Pinheiros, on that row at some zooms)."""
+        the city's label (city_label_cells) would cover them. The Sé always starts under the city's
+        name, at every zoom, while the city's point is in the view."""
         x, y = cell
-        if not any((x + dx, y) in city for dx in range(length)):
-            return x, y
-        # The label's first cell is one after the blank one; its name, two after that ("• ").
-        return (min(x for x, _y in city) + 3 if region["code"] == CITY_REGION else x), y + 1
+        if region["code"] == CITY_REGION and city:
+            # The label's first cell is one after the blank one; its name, two after that ("• ").
+            return min(city)[0] + 3, min(city)[1] + 1
+        return x, y + 1 if any((x + dx, y) in city for dx in range(length)) else y
 
     def _region_markers(self, view: View, marked: set[str], taken: set | None = None) -> list[Marker]:
         """Each region's name from LABEL_MIN_ZOOM on, biggest region first, a name
