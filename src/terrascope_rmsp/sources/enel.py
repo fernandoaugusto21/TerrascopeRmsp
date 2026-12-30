@@ -41,7 +41,7 @@ from terrascope.api import CLICK_RADIUS, LayerRender, Marker, SidebarLine, View,
 
 from terrascope_rmsp import store
 from terrascope_rmsp._i18n import N_, _
-from terrascope_rmsp.sources.cge import _label_point, thin, title_case
+from terrascope_rmsp.sources.cge import _label_point, city_label_cells, thin, title_case
 from terrascope_rmsp.sources.sabesp import _inside
 from terrascope_br_core.base import SourceLayer, key
 from terrascope_br_core.geo import Ring, draw_outlines, view_key
@@ -93,6 +93,7 @@ LABEL_COLOR = "#f0f0f0"
 DISTRICT_OUTLINE_ZOOM = 192.0       # the 96 districts' grey edges; below it the coloured outlines alone
 CITY_LABEL_ZOOM = 128.0             # the label of a municipality: [count][share]
 DISTRICT_LABEL_ZOOM = 300.0         # the label of a district, name [count][share]: three presses of + (1.5 each)
+CLEAR_ROWS = (0, -1, 1, 2)          # rows tried, from its own, for a label the city of São Paulo's would cover
 DISTRICT_ROW = 1                    # the row of a district's label, from its point
 STATUSES = {
     "em preparacao": N_("preparing"),
@@ -507,6 +508,10 @@ class EnelOutagesLayer(SourceLayer):
         municipality and DISTRICT_LABEL_ZOOM for a district, the biggest first; a label that would touch
         another one is left out. The selected area with customers without power is always labelled."""
         taken: set = set()
+        # The city's temperature label and the Sé's name under it: an earlier layer draws them, and the
+        # core leaves out a label that touches them, so one there takes the nearest clear row (#69).
+        city = city_label_cells(view)
+        city |= {(x, y + 1) for x, y in city}
         markers = []
         selected_id = self.selected.get("id") if isinstance(self.selected, dict) else None
         for item in sorted(areas, key=lambda item: -item["without"]):
@@ -521,9 +526,11 @@ class EnelOutagesLayer(SourceLayer):
             # A district's label goes a row below its point: the CGE layer names the subprefeitura,
             # which often has the district's name and centre, at that point.
             row = cell[1] + (DISTRICT_ROW if item["kind"] == "district" else 0)
-            if row >= view.height:
-                continue
             x = cell[0] - len(text) // 2
+            row = next((row + move for move in CLEAR_ROWS
+                        if not any((x + dx, row + move) in city for dx in range(len(text)))), row)
+            if not 0 <= row < view.height:
+                continue
             span = {(x + dx, row) for dx in range(len(text))}
             around = span | {(x - 1, row), (x + len(text), row)}
             if (around & taken and not selected) or x < 0 or x + len(text) > view.width:

@@ -16,6 +16,7 @@ from terrascope.api import View
 
 from terrascope_rmsp import store
 from terrascope_rmsp.sources import enel
+from terrascope_rmsp.sources.cge import CITY_POINT
 from terrascope_br_core import base
 from terrascope_br_core.net import SourceError
 
@@ -242,6 +243,18 @@ def test_a_selected_district_of_75_or_fewer_shows_its_label(layer, monkeypatch):
     # 40 of an estimated 1,500,000 rounds to 0.00%: shown as under 0.01%.
     assert "Freguesia do Ó [40][<0.01%]" in [marker.label for marker in close.markers]
     assert [colour for _lines, colour in close.line_layers] == [enel.OUTLINE_COLOR, enel.SCALE[0][1]]
+
+
+@pytest.mark.parametrize("above", (-2, -1, 0, 1))
+def test_a_label_the_city_name_would_cover_takes_a_clear_row(layer, monkeypatch, above):
+    _load(layer, monkeypatch)
+    view = View(-46.6, -23.6, 512, 160, 50)
+    x, y = view.to_cell(*CITY_POINT)
+    item = _item(layer, "district-77")
+    item["lon"] = view.origin_lon + (x + 0.5) * view.lon_span / view.width
+    item["lat"] = view.origin_lat - (y + above + 0.5) * view.lat_span / view.height
+    [marker] = [marker for marker in layer._labels(view, [item])]
+    assert marker.label.startswith("Santo Amaro") and marker.y in (y - 1, y + 2)
 
 
 def test_without_the_households_the_districts_show_no_share(layer, monkeypatch):
