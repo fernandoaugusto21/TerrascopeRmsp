@@ -106,7 +106,7 @@ def line_title(code: str) -> str:
 
 class RailLayer(SourceLayer):
     name = "osm_trilhos"
-    draw_after = ("geosampa_onibus", "osm_energia")   # over the tints and the bus corridors
+    draw_after = ("osm_energia",)                # over the tints; the bus layer comes after and keeps clear of it
     toggle_key = ""                              # the legend line switches it, like its neighbours
     switch_action = "osm_trilhos.toggle"
     source_name = _("Transport · metro and trains (OpenStreetMap)")
@@ -262,8 +262,9 @@ class RailLayer(SourceLayer):
     def credits(self) -> list[str]:
         if not (self.enabled and self.shown and self.drawn):
             return []
+        # OpenStreetMap, the source of the network, is always in the core's own credit line (#89).
         fresh = any(self.situation(code) for code in STATUS_LINES)
-        return ["OpenStreetMap"] + ([_("Line situation: Metrô (metro.sp.gov.br)")] if fresh else [])
+        return [_("Line situation: Metrô (metro.sp.gov.br)")] if fresh else []
 
     # -- legend and info box -------------------------------------------------------------
     def legend_key(self):

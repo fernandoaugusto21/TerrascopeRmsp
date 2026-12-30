@@ -7,7 +7,9 @@ or still planned; and the city, metropolitan and intercity terminals.
 
 Both are read once and looked at again every 30 days; the last good copy stays when GeoSampa fails.
 A corridor that is not running yet is grey. Terminals are marks from MARK_MIN_ZOOM, with names from
-NAME_MIN_ZOOM. A click on a terminal or a corridor shows its fields. The layer is off when the tab
+NAME_MIN_ZOOM. The rail network is drawn first and keeps its cells: a corridor passes under its lines, a
+terminal at a station leaves the mark to the station, and its name goes on the row below the station's,
+or above it (#88). A click on a terminal or a corridor shows its fields. The layer is off when the tab
 opens; off, it draws and downloads nothing. GeoSampa's licence (CC BY-SA 4.0) is credited while drawn.
 """
 
@@ -23,6 +25,7 @@ from terrascope.api import CLICK_RADIUS, InfoValue, LayerRender, View, format_nu
 from terrascope_rmsp import power_format, store
 from terrascope_rmsp._i18n import _
 from terrascope_rmsp.sources import network, power_grid, roads
+from terrascope_br_core import drawn
 from terrascope_br_core.base import SourceLayer, key
 from terrascope_br_core.geo import view_key
 from terrascope_br_core.net import SourceError, get
@@ -39,6 +42,7 @@ TERMINAL_COLOUR = "#ffe9a8"
 TERMINAL_MARK = "■"
 MARK_MIN_ZOOM = 128.0
 NAME_MIN_ZOOM = 512.0
+RAIL = "osm_trilhos"
 
 
 def _text(value) -> str:
@@ -108,7 +112,7 @@ def kind_text(kind: str) -> str:
 
 class BusLayer(SourceLayer):
     name = "geosampa_onibus"
-    draw_after = ("osm_energia",)                # over the layers that tint the map; the rail lines over it
+    draw_after = (RAIL,)                         # it reads what the rail network drew, and keeps clear of it
     toggle_key = ""                              # the legend line switches it, like its neighbours
     switch_action = "geosampa_onibus.toggle"
     source_name = _("Transport · bus corridors (GeoSampa)")
@@ -123,6 +127,7 @@ class BusLayer(SourceLayer):
         self._terminals: list[dict] = []
         self._groups: list[tuple] = []
         self._frame_key = None
+        self._rail: LayerRender | None = None    # what the rail network drew in the frame of _render
         self._render = LayerRender(None, CITY_COLOUR)
         self._owners: np.ndarray | None = None
 
@@ -195,13 +200,17 @@ class BusLayer(SourceLayer):
             return LayerRender(None, CITY_COLOUR)
         selected = self.selected.get("key") if isinstance(self.selected, dict) else None
         frame_key = (view_key(view), id(self._groups), selected)
-        if frame_key != self._frame_key:
-            layers, self._owners = network.draw_groups(view, self._groups)
+        rail = drawn.render_of(RAIL, view)
+        if frame_key != self._frame_key or rail is not self._rail:
+            layers, self._owners = network.draw_groups(view, self._groups, network.line_mask(view, rail))
             terminal = selected if selected and selected.startswith("terminal-") else None
             markers = network.place_marks(view, self._terminals, TERMINAL_COLOUR, TERMINAL_MARK, MARK_MIN_ZOOM,
-                                          NAME_MIN_ZOOM, terminal)
+                                          NAME_MIN_ZOOM, terminal, network.marker_cells(rail))
+            stations = {(marker.x, marker.y) for marker in (rail.markers if rail else ()) if not marker.label}
+            markers = [marker for marker in markers
+                       if marker.label or marker.selected or (marker.x, marker.y) not in stations]
             self._render = LayerRender(None, CITY_COLOUR, line_layers=layers, markers=markers)
-            self._frame_key = frame_key
+            self._frame_key, self._rail = frame_key, rail
         return self._render
 
     def hit_test_all(self, x: int, y: int, radius: float | None = None):
