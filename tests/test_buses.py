@@ -8,9 +8,10 @@ import pathlib
 import pytest
 
 from terrascope import testing
-from terrascope.api import View
+from terrascope.api import LayerRender, Marker, View
 
-from terrascope_rmsp.sources import onibus
+from terrascope_rmsp.sources import network, onibus
+from terrascope_br_core.base import SourceLayer
 from terrascope_br_core.net import SourceError
 
 DATA = pathlib.Path(__file__).parent / "data"
@@ -94,3 +95,67 @@ def test_the_legend(layer):
     title, entry = layer.legend_lines()
     assert title.action == "geosampa_onibus.toggle"
     assert [item[2] for item in entry.legend_items] == ["city", "metropolitan", "planned", "terminal"]
+
+
+# ---- beside the rail network (#88) ----------------------------------------------------------------
+
+class Rail(SourceLayer):
+    """Stands for the rail layer: one station at the middle of the view, with other names if asked."""
+    name = onibus.RAIL
+    names: tuple = ((0, "Capelinha"),)
+    lines = None
+    cell = (80, 25)
+
+    def build(self, view):
+        x, y = self.cell
+        markers = [Marker(x, y, "#f2f2f2", glyph="●")]
+        markers += [Marker(x + 2, y + dy, "#f2f2f2", label=name) for dy, name in self.names]
+        return LayerRender(None, "#f2f2f2", line_layers=self.lines, markers=markers)
+
+
+@pytest.fixture
+def at_a_station(layer):
+    """(bus layer, rail layer, a view with Term. Capelinha at the cell of the station)"""
+    terminal = next(item for item in layer._terminals if item["name"] == "Term. Capelinha")
+    layer._terminals = [terminal]
+    rail = Rail()
+    rail.enabled = rail.shown = True
+    view = View(terminal["lon"], terminal["lat"], 1024, 160, 50)
+    rail.cell = view.to_cell(terminal["lon"], terminal["lat"])
+    return layer, rail, view
+
+
+def _drawn(render):
+    """{(mark or name, rows below the terminal's)}"""
+    return {(marker.label or marker.glyph, marker.y - 25) for marker in render.markers}
+
+
+def test_a_terminal_at_a_station_leaves_it_the_mark_and_the_row(at_a_station):
+    layer, rail, view = at_a_station
+    assert _drawn(layer.render(view)) == {("■", 0), ("Term. Capelinha", 0)}      # the rail layer is off
+    for names, expected in ((((0, "Capelinha"),), {("Term. Capelinha", 1)}),
+                            (((0, "Capelinha"), (1, "Other")), {("Term. Capelinha", -1)}),
+                            (((0, "Capelinha"), (1, "Other"), (-1, "Another")), set())):
+        rail.names = names
+        rail.render(view)
+        assert _drawn(layer.render(view)) == expected, names
+    layer.selected = layer._terminals[0]                                        # selected: always both
+    assert _drawn(layer.render(view)) == {("■", 0), ("Term. Capelinha", 0)}
+    layer.selected = None
+    rail.shown = False
+    assert _drawn(layer.render(view)) == {("■", 0), ("Term. Capelinha", 0)}
+
+
+def test_the_corridors_pass_under_the_rail_lines(at_a_station):
+    layer, rail, _view = at_a_station
+    alone = network.line_mask(FAR, layer.render(FAR))
+    assert alone.any()
+    rows = ["\u2801" * FAR.width if y < FAR.height // 2 else "\u2800" * FAR.width for y in range(FAR.height)]
+    rail.lines = [(rows, "#0455a1")]
+    rail.render(FAR)
+    beside = network.line_mask(FAR, layer.render(FAR))
+    half = FAR.height // 2
+    assert alone[:half].any() and not beside[:half].any() and (beside[half:] == alone[half:]).all()
+    y, x = (int(value[0]) for value in alone[:half].nonzero())
+    layer.last_markers = []
+    assert layer.hit_test_all(x, y, radius=1)              # the click still reaches the corridor below

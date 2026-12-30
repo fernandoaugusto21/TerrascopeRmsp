@@ -179,7 +179,8 @@ in `src/terrascope_rmsp/power_format.py`). The road workflow publishes it in the
 
 Two layers make up the transport group (#47): the bus corridors and terminals (`geosampa_onibus`) and the rail network
 (`osm_trilhos`). Their legend titles start with "Transport ·", they are off when the tab opens, and they are drawn after
-the energy group, the rail lines over the corridors.
+the energy group. The rail network keeps its cells: the corridors pass under its lines, and a terminal's name goes on the
+row below a station's name (or above it), left out when neither row has room.
 
 **Rail network.** `packaging/roads/build_rail.py` reads the route relations of the lines (metro 1 to 6, 15 and 17,
 trains 7 to 13, the Expresso Aeroporto and the airport's Aeromóvel) of the same Geofabrik extract as the road file:

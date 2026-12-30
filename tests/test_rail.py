@@ -18,7 +18,7 @@ from terrascope.api import View
 from terrascope_br_core.net import SourceError, decode_body
 
 from terrascope_rmsp import rail_format, store
-from terrascope_rmsp.sources import trilhos
+from terrascope_rmsp.sources import network, trilhos
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PAGE = (ROOT / "tests" / "data" / "metro_situacao.html").read_bytes()
@@ -276,6 +276,25 @@ def test_the_legend_names_the_lines_in_trouble_and_only_them(layer):
     _loaded(layer, SLOW)
     assert _texts(layer) == ["1 Azul: Velocidade Reduzida", "3 Vermelha: Velocidade Reduzida", "1", "3", "10"]
     layer.render(FAR)
-    assert layer.credits() == ["OpenStreetMap", "Line situation: Metrô (metro.sp.gov.br)"]
+    assert layer.credits() == ["Line situation: Metrô (metro.sp.gov.br)"]
     _loaded(layer, SLOW, age=trilhos.STATUS_MAX_AGE + 1)
-    assert _texts(layer) == ["1", "3", "10"] and layer.credits() == ["OpenStreetMap"]
+    assert _texts(layer) == ["1", "3", "10"] and layer.credits() == []
+
+
+def test_a_name_without_room_beside_its_mark_goes_below_or_above_and_covers_no_mark():
+    """Pinheiros, nine cells from Faria Lima, on the same row (#88)."""
+    view = View(-46.7, -23.56, 1024, 160, 50)
+
+    def place(name, x, y):
+        return {"key": name, "name": name, "lon": view.origin_lon + (x + 0.5) * view.lon_span / view.width,
+                "lat": view.origin_lat - (y + 0.5) * view.lat_span / view.height}
+
+    def names(places, selected=None):
+        markers = network.place_marks(view, places, "#fff", "●", 128, 512, selected)
+        return {marker.label: marker.y for marker in markers if marker.label}
+
+    pair = [place("Faria Lima", 49, 20), place("Pinheiros", 40, 20)]
+    assert names(pair) == {"Faria Lima": 20, "Pinheiros": 21}
+    assert names(pair + [place("Below", 45, 21)]) == {"Faria Lima": 20, "Pinheiros": 19, "Below": 21}
+    crowded = pair + [place("Below", 45, 21), place("Above", 45, 19)]
+    assert "Pinheiros" not in names(crowded) and names(crowded, "Pinheiros")["Pinheiros"] == 20

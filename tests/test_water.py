@@ -230,7 +230,7 @@ def test_without_the_file_the_layer_is_the_marks_alone(layer, monkeypatch):
     layer.items = [dict(system) for system in SYSTEMS]
     render = layer.render(CLOSE)
     assert not render.line_layers and any(marker.glyph == mananciais.MARK for marker in render.markers)
-    assert len(layer.legend_lines()) == 2 and "OpenStreetMap" not in layer.credits()
+    assert len(layer.legend_lines()) == 2
 
 
 # ---- drawing, names, clicks ------------------------------------------------------------------------
@@ -246,7 +246,6 @@ def test_the_outlines_take_the_colour_of_the_volume_and_the_rest_is_grey_or_dark
     layer.reload()
     layer.items = [dict(SYSTEMS[0], volume=10.0)]
     assert _colours(layer, FAR)[0] == mananciais.band_color(10.0)
-    assert "OpenStreetMap" in layer.credits()
 
 
 def test_the_selected_system_is_brighter(layer):

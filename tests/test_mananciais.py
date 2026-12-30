@@ -25,7 +25,12 @@ RMSP = View(-46.63, -23.55, 96, 160, 50)
 
 
 @pytest.fixture
-def layer():
+def layer(monkeypatch):
+    def no_release(_name):
+        raise SourceError("no release in these tests")
+
+    # The outlines of the reservoirs have their own tests (test_water); no test asks GitHub.
+    monkeypatch.setattr(mananciais.roads, "_latest_asset", no_release)
     made = mananciais.SabespReservoirsLayer()
     made.enabled = True
     made.shown = True
