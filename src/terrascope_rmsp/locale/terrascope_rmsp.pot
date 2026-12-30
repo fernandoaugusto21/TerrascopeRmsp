@@ -670,3 +670,5 @@ msgstr ""
 msgid "LAST HOUR"
 msgstr ""
 
+msgid "not in the system's volume"
+msgstr ""

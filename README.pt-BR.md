@@ -121,6 +121,15 @@ RMSP; os outros no reservatório principal. O agregado "Sistema Integrado Metrop
 ficam de fora. Um volume acima de 100% aparece como vem (Cotia, 102,3% em 28/12/2026). O portal não publica termos de
 uso; a camada pede pouco (duas respostas pequenas por hora enquanto ligada) e cita a Sabesp.
 
+Os corpos d'água de cada sistema (#75) são formas do OpenStreetMap: o contorno de cada represa na cor do volume do
+sistema e os rios principais num tom mais escuro. Uma represa que a Sabesp não conta no volume do sistema fica cinza:
+Billings e Capivari (Guarapiranga), Jaguari/PBS (Cantareira) e Cachoeira da Graça (Cotia). Os nomes das represas
+aparecem a partir do zoom 256, um clique dentro de uma delas seleciona o sistema, e a água do sistema selecionado fica
+mais clara. `packaging/roads/build_water.py` gera o arquivo, `rmsp-mananciais.json.gz` (formato em
+`src/terrascope_rmsp/water_format.py`), e o workflow do viário o publica na mesma release `roads-<hora>`; a camada
+procura um mais novo uma vez por semana e mostra só as marcas enquanto não tem nenhum. À mão:
+`python packaging/roads/build_water.py --pbf sudeste-latest.osm.pbf --out out/rmsp-mananciais.json.gz`.
+
 **Piscinões.** O WFS do GeoSampa dá o polígono de cada piscinão, com nome, código, volume, córrego, bacia,
 subprefeitura, gestão (Prefeitura ou Estado) e se há monitoramento em tempo real. A camada cobre só a cidade de São
 Paulo, como o GeoSampa.

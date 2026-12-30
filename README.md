@@ -119,6 +119,15 @@ the RMSP, the others at their main reservoir. The aggregate "Sistema Integrado M
 Velho" are left out. A volume above 100% is shown as it comes (Cotia, 102.3% on 2026-12-28). The portal publishes no
 terms of use; the layer asks little (two small answers an hour while it is on) and names Sabesp.
 
+The water bodies of each system (#75) are OpenStreetMap shapes: the outline of each reservoir in the colour of its
+system's volume, and the main rivers in a darker tone. A reservoir that Sabesp does not count in the system's volume is
+grey: Billings and Capivari (Guarapiranga), Jaguari/PBS (Cantareira) and Cachoeira da Graça (Cotia). The names of the
+reservoirs show from zoom 256, a click inside one selects its system, and the selected system's water is brighter.
+`packaging/roads/build_water.py` makes the file, `rmsp-mananciais.json.gz` (format in
+`src/terrascope_rmsp/water_format.py`), and the road workflow publishes it in the same `roads-<time>` release; the layer
+looks for a newer one once a week and shows only the marks while it has none. By hand:
+`python packaging/roads/build_water.py --pbf sudeste-latest.osm.pbf --out out/rmsp-mananciais.json.gz`.
+
 **Detention reservoirs.** GeoSampa's WFS gives each reservoir's polygon, name, code, volume, stream, basin,
 subprefeitura, who runs it (the City or the State) and whether it is monitored in real time. The layer covers the city
 of São Paulo only, as GeoSampa does.
