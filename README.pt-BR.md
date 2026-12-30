@@ -146,8 +146,9 @@ como `[806][0,45%]`, na linha abaixo do nome dele na camada de temperatura, ou a
 `Vila Mariana [1.191][≈1,46%]`. A Enel não dá o total de clientes por distrito: toda ocorrência traz o da capital.
 Por isso, a fração do distrito é uma estimativa. Ela usa os domicílios particulares ocupados de cada distrito no
 Censo 2022 do IBGE (tabela 9922), ajustados para que os 96 somem o total da Enel na capital, cerca de 1,41 cliente
-por domicílio. A caixa do distrito avisa disso. Um rótulo que encostaria no de outra camada fica de fora, com
-prioridade para os maiores; o clique na área continua mostrando os números.
+por domicílio. A caixa do distrito avisa disso. A área cujo ponto está fora da vista
+ganha o rótulo na parte visível, onde ele couber (#81). Um rótulo sem espaço junto aos de outra camada fica de fora,
+com prioridade para os maiores; o clique na área continua mostrando os números.
 
 Os outros 15 municípios da RMSP são atendidos pela EDP SP e pela Elektro, que não publicam dados abertos de
 ocorrências; ficam sem contorno, com nota na legenda. O estágio da operação (`estagioOperacao`) aparece como vem:
