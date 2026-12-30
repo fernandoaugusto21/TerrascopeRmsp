@@ -167,7 +167,7 @@ def test_the_capital_is_tinted_by_district_and_the_others_as_a_whole(layer, monk
     assert (freguesia["without"], freguesia["planned"], freguesia["color"]) == (150, 1, enel.SCALE[0][1])
     assert freguesia["name"] == "Freguesia do Ó"            # Enel's spelling, with the accent
     assert _item(layer, "city-3534401")["color"] == enel.SCALE[0][1]
-    assert enel.colour_of(99) is None and enel.colour_of(10000) == enel.SCALE[2][1]
+    assert enel.colour_of(75) is None and enel.colour_of(76) == enel.SCALE[0][1] and enel.colour_of(10000) == enel.SCALE[2][1]
     assert layer.capital["unmatched"] == 50                    # "Lugar Nenhum" is no district
     assert layer.data_time == enel.enel_time("29/12/2026 09:13:39")
 
@@ -223,11 +223,23 @@ def test_braille_outlines_in_the_class_colours_and_no_painted_cells(layer, monke
     assert "Santo Amaro [1,300][≈0.03%]" in labels and "Freguesia do Ó [150][≈0.01%]" in labels
 
 
-def test_every_district_with_customers_without_power_is_labelled(layer, monkeypatch):
-    _load(layer, monkeypatch, pages=[[_outage("Santo Amaro", 200), _outage("Freguesia do Ó", 40)]],
+@pytest.mark.parametrize("count, shown", ((75, False), (76, True)))
+def test_only_areas_with_more_than_75_are_outlined_and_labelled(layer, monkeypatch, count, shown):
+    _load(layer, monkeypatch, pages=[[_outage("Santo Amaro", 2000), _outage("Freguesia do Ó", count)]],
           summary=_summary(capital_items=2))
     close = layer.render(View(-46.6, -23.6, 512, 160, 50))
-    # Under 100 too; 40 of an estimated 1,500,000 rounds to 0.00%: shown as under 0.01%.
+    labels = [marker.label for marker in close.markers]
+    assert any(label.startswith("Santo Amaro [2,000]") for label in labels)
+    assert any(label.startswith("Freguesia do Ó") for label in labels) is shown
+    assert (_item(layer, "district-11")["color"] is not None) is shown
+
+
+def test_a_selected_district_of_75_or_fewer_shows_its_label(layer, monkeypatch):
+    _load(layer, monkeypatch, pages=[[_outage("Santo Amaro", 200), _outage("Freguesia do Ó", 40)]],
+          summary=_summary(capital_items=2))
+    layer.selected = _item(layer, "district-11")
+    close = layer.render(View(-46.6, -23.6, 512, 160, 50))
+    # 40 of an estimated 1,500,000 rounds to 0.00%: shown as under 0.01%.
     assert "Freguesia do Ó [40][<0.01%]" in [marker.label for marker in close.markers]
     assert [colour for _lines, colour in close.line_layers] == [enel.OUTLINE_COLOR, enel.SCALE[0][1]]
 
@@ -270,9 +282,9 @@ def test_the_legend_and_the_credits(layer, monkeypatch):
     lines = layer.legend_lines()
     assert lines[0].text == "Energy · customers without power (Enel SP)"
     assert lines[0].action == "enel_falta_luz.toggle"
-    assert [item[2] for item in lines[1].legend_items] == ["100–999", "1,000–9,999", "10,000+"]
+    assert [item[2] for item in lines[1].legend_items] == ["76–999", "1,000–9,999", "10,000+"]
     texts = [line.text for line in lines]
-    assert "no outline: under 100, or no open data (EDP SP, Elektro: 15 cities)" in texts
+    assert "not shown: 75 or fewer, or no open data (EDP SP, Elektro: 15 cities)" in texts
     assert "capital: 50 without power in no district" in texts
     assert layer.credits() == []
     layer.render(View(-46.7, -23.6, 96, 160, 50))

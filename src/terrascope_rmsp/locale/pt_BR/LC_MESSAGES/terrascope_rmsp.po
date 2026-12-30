@@ -507,8 +507,8 @@ msgstr "FALTA DE LUZ"
 msgid "Outages: Enel SP"
 msgstr "Falta de luz: Enel SP"
 
-msgid "no outline: under 100, or no open data (EDP SP, Elektro: %d cities)"
-msgstr "sem contorno: menos de 100, ou sem dados abertos (EDP SP, Elektro: %d municípios)"
+msgid "not shown: %(most)d or fewer, or no open data (EDP SP, Elektro: %(cities)d cities)"
+msgstr "não aparecem: até %(most)d, ou sem dados abertos (EDP SP, Elektro: %(cities)d municípios)"
 
 msgid "capital: the %(read)d biggest of %(total)d outages"
 msgstr "capital: as %(read)d maiores de %(total)d ocorrências"
