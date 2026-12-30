@@ -811,3 +811,27 @@ def test_clicking_a_region_selects_the_city_and_clicking_elsewhere_clears_both(l
     assert world.selected_layer is layer     # the info box shows the region
     world.select_at(0, 0)
     assert layer.selected is None and city.selected is None
+
+
+@pytest.mark.parametrize("age", (0.0, 10 * 86400.0))
+def test_the_names_are_read_over_a_warning(layer, age):
+    # The full-colour edge of an INMET warning took letters out of the names (#81).
+    from terrascope.api import CFG, LayerRender, Marker
+    from terrascope_br_core import drawn
+    from terrascope_br_core.sources import inmet
+    _write({}, age=age)
+    layer.reload()
+    view = View(-46.63, -23.55, 256, 187, 76)
+
+    class Under:
+        enabled = shown = True
+    warning, cities = Under(), Under()
+    warning.name, cities.name = "br_inmet_alerts", "br_global_temp"
+    everywhere = {(x, y): "#ffff00" for x in range(view.width) for y in range(view.height)}
+    drawn.note(warning, view, LayerRender(None, "#000000", bg_cells=everywhere))
+    drawn.note(cities, view, LayerRender(None, "#000000", markers=[Marker(0, 0, "#ffffff", label="Cotia")]))
+    render = layer.build(view)
+    letters = {(marker.x + dx, marker.y) for marker in render.markers if marker.label for dx in range(len(marker.label))}
+    letters = {cell for cell in letters if cell in everywhere} | {(x, 0) for x in range(5)}
+    tint = inmet.tint("#ffff00", CFG["map"]["land_color"])
+    assert len(letters) > 5 and render.bg_cells == dict.fromkeys(letters, tint)

@@ -144,8 +144,9 @@ municipality as `[806][0,45%]` on the row below its name in the temperature laye
 `Vila Mariana [1.191][≈1,46%]`. Enel gives no customer total per district: every outage carries the capital's. The
 district share is therefore an estimate. It uses the district's occupied private households from the IBGE Censo
 2022 (table 9922), scaled so the 96 add up to Enel's total for the capital, about 1.41 customers a household. The
-district box says so. A label that would touch another layer's is left out, the biggest first; a click on the area
-still shows it.
+district box says so. An area whose
+point is out of the view is labelled on its part in view, where the label fits (#81). A label with no room beside
+another layer's is left out, the biggest first; a click on the area still shows it.
 
 The other 15 municipalities of the RMSP are served by EDP SP and Elektro, which publish no open outage data; they
 have no outline, with a note in the legend. The operation stage (`estagioOperacao`) is shown as it comes: it has

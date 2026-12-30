@@ -308,7 +308,8 @@ def test_a_label_is_read_over_the_edge_of_a_warning(layer, monkeypatch):
     assert first not in free.bg_cells
     warning = _under("br_inmet_alerts", WIDE, {first: "#ffff00", second: "#525210"})
     cells = layer.render(WIDE).bg_cells
-    assert cells[first] == _tint(0) and second not in cells    # only the edge, not the warning's tint
+    # Only the edge, not the warning's own tint.
+    assert cells[first] == inmet.tint("#ffff00", CFG["map"]["land_color"]) and second not in cells
     assert warning.shown
 
 
@@ -444,3 +445,36 @@ def test_outlines_are_not_asked_again_while_fresh(layer, monkeypatch):
 def test_a_district_without_an_outage_keeps_geosampa_s_name(layer, monkeypatch):
     _load(layer, monkeypatch, pages=[[_outage("Santo Amaro", 200)]], summary=_summary(capital_items=1))
     assert _item(layer, "district-11")["name"] == "Freguesia do O"
+
+
+def test_an_area_whose_point_is_out_of_view_is_labelled_on_its_part_in_view(layer, monkeypatch):
+    _load(layer, monkeypatch)
+    # The view ends north of the middle of Santo Amaro (-46.7, -23.6): only its north is on the map.
+    view = View(-46.7, -23.45, 700, 160, 50)
+    district = _item(layer, "district-77")
+    assert view.to_cell(district["lon"], district["lat"]) is None
+    [label] = [marker for marker in layer.render(view).markers if marker.item is district]
+    assert label.label == "Santo Amaro [1,300][≈0.03%]"
+    rows = layer._cells_in_view(view, district)
+    assert {label.x - 1 + dx for dx in range(len(label.label) + 2)} <= set(rows[label.y])
+    # A name on that place moves it, still inside.
+    names = _under("br_pmsp_cge", view, markers=[Marker(label.x, label.y, "#ffffff", label="Santo Amaro")])
+    [moved] = [marker for marker in layer.render(view).markers if marker.item is district]
+    assert moved.y != label.y and set(range(moved.x, moved.x + len(moved.label))) <= set(rows[moved.y])
+    assert names.shown
+
+
+def test_a_part_too_narrow_for_the_label_gets_none():
+    rows = {4: list(range(10)), 5: list(range(4)) + list(range(6, 14))}
+    assert enel._places_inside(rows, 8, set()) == [(1, 4)]
+    assert enel._places_inside(rows, 9, set()) == []           # a blank cell at each end
+    assert enel._places_inside(rows, 6, {(3, 4)}) == [(7, 5)]
+    assert enel._places_inside({}, 3, set()) == []
+
+
+def test_a_district_moves_off_the_name_of_a_subprefeitura(layer, monkeypatch):
+    _load(layer, monkeypatch)
+    [before] = [marker for marker in layer.render(CLOSE).markers if marker.item["id"] == "district-77"]
+    names = _under("br_pmsp_cge", CLOSE, markers=[Marker(before.x, before.y, "#ffffff", label="Santo Amaro")])
+    [after] = [marker for marker in layer.render(CLOSE).markers if marker.item["id"] == "district-77"]
+    assert after.y == before.y - 1 and names.shown

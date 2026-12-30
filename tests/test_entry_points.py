@@ -57,7 +57,7 @@ def test_rain_and_temperature_are_drawn_under_the_iag_radar():
 def test_the_cge_layer_is_drawn_over_the_municipality_outlines():
     names = testing.layer_order()
     assert names.index("br_municipios") < names.index("br_pmsp_cge")
-    assert cge.CgeAlertsLayer.draw_after == ("br_municipios", "sabesp_pressao")
+    assert {"br_municipios", "sabesp_pressao"} <= set(cge.CgeAlertsLayer.draw_after)
     assert chuva_online.RadarLayer.draw_after == ("br_global_rain", "sabesp_pressao")
 
 
