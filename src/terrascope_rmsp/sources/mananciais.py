@@ -18,7 +18,8 @@ as it comes.
 The data change once a day; the layer asks every hour while it is on, keeps the last good copy
 when the site fails and says so in the legend after three days without an answer. The layer is
 off when the tab opens (its own switch on its legend line). Each system is a coloured mark at its
-dam, with its name and volume; clicking it shows the figures of the day.
+dam, with its name, its volume and how much that changed in the day (an arrow, green up and red
+down, as on the portal: #75); clicking it shows the figures of the day.
 """
 
 from __future__ import annotations
@@ -66,6 +67,8 @@ BANDS = (
 )
 NO_DATA_COLOR = "#9aa5b1"
 MARK = "◆"
+# The day's change of the volume, in the portal's arrows and colours: (sign, colour).
+RISE, FALL, SAME = ("↑", "#34c759"), ("↓", "#ff453a"), ("—", NO_DATA_COLOR)
 
 
 def band_color(volume: float | None) -> str:
@@ -73,6 +76,16 @@ def band_color(volume: float | None) -> str:
     if volume is None:
         return NO_DATA_COLOR
     return next(colour for limit, colour, _label in BANDS if volume < limit)
+
+
+def change_mark(change: float | None) -> tuple[str, str] | None:
+    """The day's change of the volume (percentage points) as the map shows it, and its colour:
+    ("↑0.2", green), ("↓0.1", red), ("—0.0", grey) when it rounds to nothing; None without one."""
+    if change is None:
+        return None
+    rounded = round(change, 1)
+    sign, colour = RISE if rounded > 0 else FALL if rounded < 0 else SAME
+    return f"{sign}{format_number(abs(rounded), 1)}", colour
 
 
 def _number(value) -> float | None:
@@ -252,8 +265,12 @@ class SabespReservoirsLayer(SourceLayer):
             colour = band_color(system.get("volume"))
             selected = isinstance(self.selected, dict) and self.selected.get("key") == system["key"]
             markers.append(Marker(cell[0], cell[1], colour, glyph=MARK, item=system, selected=selected))
-            markers.append(Marker(cell[0] + 1, cell[1], colour, label=self.label(system), item=system,
-                                  selected=selected))
+            label = self.label(system)
+            markers.append(Marker(cell[0] + 1, cell[1], colour, label=label, item=system, selected=selected))
+            change = change_mark(system.get("change"))
+            if change is not None:   # one cell after the label: the core keeps or leaves out both
+                markers.append(Marker(cell[0] + 2 + len(label), cell[1], change[1], label=change[0], item=system,
+                                      selected=selected))
         return LayerRender(None, NO_DATA_COLOR, markers=markers)
 
     def hit_test_all(self, x: int, y: int, radius: float | None = None):
@@ -302,7 +319,8 @@ class SabespReservoirsLayer(SourceLayer):
         change = system.get("change")
         if change is not None:
             sign = "+" if change > 0 else ""
-            rows.append((_("CHANGE"), _("%s points in the day") % f"{sign}{format_number(change, 2)}"))
+            arrow = change_mark(change)[0][0]
+            rows.append((_("CHANGE"), f"{arrow} " + _("%s points in the day") % f"{sign}{format_number(change, 2)}"))
         rain = system.get("rain")
         rows.append((_("RAIN"), _("N/A") if rain is None else f"{format_number(rain, 1)}\u00a0mm"))
         month, mean = system.get("rain_month"), system.get("rain_mean")
