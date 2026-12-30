@@ -42,7 +42,7 @@ mapa base, como na aba CLIMA.
 | `sabesp_pressao` | (chave na legenda) | Sabesp, setores de abastecimento com redução de pressão (Deliberação ARSESP nº 1.864/2026), o KMZ do mapa de redução | consultado uma vez por dia (If-Modified-Since); guardado para uso offline | desligada ao abrir a aba; cada setor colorido pelas horas de pressão reduzida, contornos cinza, nomes a partir do zoom 512; clique num setor para ver a regional e o horário da redução (veja abaixo) |
 | `sabesp_mananciais` | (chave na legenda) | portal de mananciais da Sabesp (mananciais.sabesp.com.br), API JSON pública: volume útil, variação e chuva do dia, chuva do mês contra a média, por sistema produtor | a cada hora enquanto ligada (os dados mudam uma vez por dia; sistemas e postos, uma vez por semana); guardado para uso offline | desligada ao abrir a aba; uma marca por sistema na sua barragem, colorida pelo volume (abaixo de 20%, 20–40%, 40–60%, 60% ou mais), com nome e volume; clique para ver os números do dia (veja abaixo) |
 | `geosampa_piscinoes` | (chave na legenda) | GeoSampa `geoportal:reservatorio_amortecimento` (WFS, CC BY-SA 4.0): os 72 piscinões da cidade de São Paulo | 30 dias; guardado para uso offline | desligada ao abrir a aba; contornos sempre, marcas a partir do zoom 128, nomes a partir do 1024; clique para ver volume, córrego, bacia, gestão e se há monitoramento em tempo real |
-| `enel_falta_luz` | (chave na legenda) | Mapa de ocorrências da Enel SP (o servlet por trás da página pública): clientes sem luz, ocorrências e equipes por município, e as ocorrências abertas da capital por bairro; contornos da malha do IBGE e dos 96 distritos do GeoSampa | 10 min (contornos: 30 dias); guardado para uso offline | desligada ao abrir a aba; os 24 municípios atendidos pela Enel contornados em braille pelos clientes sem luz (100–999, 1.000–9.999, 10.000+), a capital por distrito; rótulos `[contagem][fração]` a partir do zoom 128 (municípios) e `Nome [contagem][≈fração]` a partir do 300 (distritos, fração estimada pelo Censo 2022 do IBGE); clique para ver os números (veja abaixo) |
+| `enel_falta_luz` | (chave na legenda) | Mapa de ocorrências da Enel SP (o servlet por trás da página pública): clientes sem luz, ocorrências e equipes por município, e as ocorrências abertas da capital por bairro; contornos da malha do IBGE e dos 96 distritos do GeoSampa | 10 min (contornos: 30 dias); guardado para uso offline | desligada ao abrir a aba; os 24 municípios atendidos pela Enel contornados em braille pelos clientes sem luz (76–999, 1.000–9.999, 10.000+), a capital por distrito; rótulos `[contagem][fração]` a partir do zoom 128 (municípios) e `Nome [contagem][≈fração]` a partir do 300 (distritos, fração estimada pelo Censo 2022 do IBGE); clique para ver os números (veja abaixo) |
 | `osm_energia` | (chave na legenda) | Linhas de transmissão de 88 kV ou mais e subestações do OpenStreetMap nos 39 municípios (ODbL), um arquivo gerado toda semana junto com o do viário | no máximo uma vez por semana; guardado para uso offline | desligada ao abrir a aba; uma cor por classe de tensão (345 kV ou mais e 230 kV a partir do zoom 16, 138 kV do 48, 88 kV do 96), subestações a partir do 256, nomes a partir do 1024; clique numa subestação para ver a operadora e a tensão |
 
 Os nomes das camadas mantêm o prefixo `br_` que tinham no TerrascopeBr: a ordem de desenho (por nome, entre os
@@ -132,14 +132,14 @@ Duas camadas formam o grupo de energia (#46): os clientes sem luz (`enel_falta_l
 desenhadas por último, sobre o radar, as regiões do CGE e os avisos do INMET (`draw_after`), a rede sobre as faltas.
 
 **Clientes sem luz.** A página de ocorrências da Enel SP lê um servlet sem chave; a camada lê o resumo
-(`ocorrencias?site=pt-saopaulo`) a cada 10 minutos enquanto ligada. O município com 100 ou mais clientes sem luz
+(`ocorrencias?site=pt-saopaulo`) a cada 10 minutos enquanto ligada. O município com mais de 75 clientes sem luz
 ganha um contorno em braille na cor da sua faixa, escolhida pelo número, não pela fração. A faixa vem do número
 porque a fração é mínima em todo lugar: Carapicuíba teve 806 de 177.525 (0,45%). Nada é pintado sob o contorno. Na
 capital, as ocorrências abertas são lidas das maiores para as menores, até 5 páginas de 100, e somadas por distrito:
 os bairros das ocorrências são os nomes dos distritos do GeoSampa. Acima disso, a legenda e a caixa do distrito
 avisam que a leitura é parcial.
 
-Toda área com alguém sem luz ganha rótulo a partir do zoom 128 nos municípios e do 300 nos distritos: o município
+Toda área com mais de 75 clientes sem luz (#69) ganha rótulo a partir do zoom 128 nos municípios e do 300 nos distritos: o município
 como `[806][0,45%]`, porque a camada de temperatura já mostra o nome, e o distrito como
 `Vila Mariana [1.191][≈1,46%]`. A Enel não dá o total de clientes por distrito: toda ocorrência traz o da capital.
 Por isso, a fração do distrito é uma estimativa. Ela usa os domicílios particulares ocupados de cada distrito no
@@ -193,7 +193,8 @@ de fora. O horário dos dados é o `Last-Modified` da imagem. Uma mudança no vi
 Por região, a camada também mostra:
 
 - **O nome** de cada subprefeitura (com a grafia do próprio CGE), a partir do zoom 128; um nome que cobriria outro
-  fica de fora. Clicar em um nome, ou numa marca de alagamento, abre a região na caixa de informações e seleciona
+  fica de fora. O rótulo da cidade de São Paulo fica na Sé: um nome, marca ou alagamento que ele cobriria desce uma
+  linha, e assim a Sé aparece logo abaixo dele (#68). Clicar em um nome, ou numa marca de alagamento, abre a região na caixa de informações e seleciona
   também a cidade de São Paulo (#59): o rótulo de temperatura dela aparece selecionado e a caixa de previsão mostra
   a cidade, como um clique nesse rótulo faz. Um clique em outro lugar limpa as duas; um clique no rótulo da cidade
   seleciona só a cidade.

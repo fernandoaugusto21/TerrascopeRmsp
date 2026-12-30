@@ -428,6 +428,57 @@ def test_names_of_two_regions_keep_a_blank_cell_between(layer):
 
 
 
+def _put_the_se_at_its_point(layer):
+    """The outlines of the test are squares; this is where the real Sé's name goes."""
+    se = next(region for region in layer.regions if region["code"] == "SE")
+    se["lon"], se["lat"] = -46.6380, -23.5514
+
+
+def _city_row(view):
+    return view.to_cell(*cge.CITY_POINT)[1]
+
+
+@pytest.mark.parametrize("zoom", (128, 144, 256, 512, 1024, 4096))
+def test_the_se_is_named_on_the_row_below_the_label_of_the_city(layer, zoom):
+    _write({})
+    layer.reload()
+    _put_the_se_at_its_point(layer)
+    view = View(-46.63, -23.55, zoom, 187, 76)
+    markers = layer.build(view).markers
+    [se] = [marker for marker in markers if marker.item["code"] == "SE"]
+    assert se.label and (se.x, se.y) == (view.to_cell(*cge.CITY_POINT)[0] + 2, _city_row(view) + 1)
+    # No name touches the city's label, even selected with its temperature.
+    city = cge.city_label_cells(view)
+    assert not [marker.label for marker in markers
+                if any((marker.x + dx, marker.y) in city for dx in range(len(marker.label or "*")))]
+
+
+def test_the_se_is_not_left_out_for_a_bigger_neighbour_on_its_row(layer):
+    view = View(-46.63, -23.55, 144, 187, 76)
+    x, y = view.to_cell(*cge.CITY_POINT)
+    def region(code, name, x, y, area):
+        return {"code": code, "region": name, "area": area, "floods": [],
+                "lon": view.origin_lon + (x + 0.5) * view.lon_span / view.width,
+                "lat": view.origin_lat - (y + 0.5) * view.lat_span / view.height}
+    layer.floods_time = None
+    layer.regions = [region("PI", "Pinheiros", x - 8, y + 1, 2.0), region("SE", "Sé", x - 1, y, 1.0)]
+    assert [(marker.label, marker.x, marker.y) for marker in layer._region_markers(view, set())] == [
+        ("Sé", x + 2, y + 1), ("Pinheiros", x - 8, y + 1)]
+
+
+@pytest.mark.parametrize("zoom", (64, 256))
+def test_the_mark_of_a_state_stays_on_the_row_of_its_name(layer, zoom):
+    _write({"SE": "alerta", "MO": "alerta", "PI": "alerta"})
+    layer.reload()
+    _put_the_se_at_its_point(layer)
+    view = View(-46.63, -23.55, zoom, 187, 76)
+    rows = {}
+    for marker in layer.build(view).markers:
+        rows.setdefault(marker.item["code"], set()).add(marker.y)
+    assert rows["SE"] == {_city_row(view) + 1}
+    assert all(len(rows[code]) == 1 for code in ("SE", "MO", "PI"))
+
+
 def test_old_flood_points_are_not_shown(layer):
     _write_floods(floods_time=time.time() - 2 * 3600)
     layer.reload()
@@ -732,8 +783,9 @@ def test_the_linked_city_is_the_ibge_label_once_the_places_of_sp_are_known(monke
     from terrascope_br_core.sources import municipalities
     from terrascope_br_core.sources.global_weather import GlobalTempLayer
     seat = (-46.65, -23.57, "3550308", 11_000_000, True, 1.0)
-    monkeypatch.setattr(municipalities, "ready_places",
-                        lambda state: [(-46.5, -23.4, "3518800", 1_000_000, False, 1.0), seat])
+    # The places are kept by the IBGE code of the state (#68: "SP" never found the city).
+    places = [(-46.5, -23.4, "3518800", 1_000_000, False, 1.0), seat]
+    monkeypatch.setattr(municipalities, "_ready", {"35": (0, places)})
     monkeypatch.setattr(municipalities, "names", lambda: {"3550308": ("São Paulo", "SP")})
     city = cge.city_item()
     # The same item a click on the label selects: same key, so that label is drawn selected.

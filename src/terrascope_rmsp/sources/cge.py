@@ -293,7 +293,10 @@ LABEL_COLOR = "#c9d1d9"
 LABEL_MIN_ZOOM = 128.0              # the city is about 50 cells wide: room for the names
 CITY_LAYER = GlobalTempLayer.name   # the city temperature labels of the tab (TerrascopeBrCore)
 CITY_NAME = "São Paulo"
-CITY_POINT = (-46.6339, -23.5503)   # the Sé (lon, lat), while the IBGE label point is not known
+CITY_POINT = municipalities.LABEL_POINTS[SAO_PAULO]   # the Sé (lon, lat): the label's point in TerrascopeBrCore
+CITY_STATE = "35"                   # IBGE code of the state: what municipalities.ready_places() is keyed by
+CITY_REGION = "SE"                  # the subprefeitura at the city's own point
+CITY_LABEL_CELLS = len("* São Paulo -10°C")   # the city's label at its widest: selected, icon and temperature
 FLOOD_ROWS = 3                      # flood points listed in the info box, then "+K more"
 NBSP = "\u00a0"                    # a number stays with its unit, and a count with its word
 # The CGE writes streets and districts in capitals; title case keeps these particles lower case.
@@ -510,15 +513,24 @@ def _modified(headers: dict) -> float:
 
 def city_item() -> dict:
     """The city of São Paulo as an item of CITY_LAYER, what a click on its label
-    selects (#59). The point is the IBGE municipality's label point once
-    TerrascopeBrCore has worked out the places of SP (from its MARKER_MIN_ZOOM on),
-    so the label on the map is the one selected; before that it is the Sé. The
+    selects (#59). It is the municipality's place once TerrascopeBrCore has worked
+    out the places of the state (from its MARKER_MIN_ZOOM on), so the label on the map
+    is the one selected; before that it is at CITY_POINT, without a population. The
     selected city is placed before the others, so either point gets the label."""
-    for lon, lat, code, population, capital, _area in municipalities.ready_places("SP") or ():
+    for lon, lat, code, population, capital, _area in municipalities.ready_places(CITY_STATE) or ():
         if code == SAO_PAULO:
             name = municipalities.names().get(code, (CITY_NAME, "SP"))[0]
             return GlobalTempLayer.city_item((lon, lat, name, capital, population, f"{BRAZIL_COUNTRY} · SP"))
     return GlobalTempLayer.city_item((*CITY_POINT, CITY_NAME, True, None, f"{BRAZIL_COUNTRY} · SP"))
+
+
+def city_label_cells(view: View) -> set[tuple[int, int]]:
+    """The cells the city's temperature label may take in this view, with a blank one at each
+    end; empty when its point is out of the view. The label starts at its point."""
+    cell = view.to_cell(*CITY_POINT)
+    if cell is None:
+        return set()
+    return {(cell[0] + dx, cell[1]) for dx in range(-1, CITY_LABEL_CELLS + 1)}
 
 
 class CgeAlertsLayer(inmet.InmetAlertsLayer):
@@ -694,6 +706,11 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
             # Old states are not shown as current; names and flood points still are.
             return LayerRender(self._outline_lines, OUTLINE_COLOR, markers=self._region_markers(view, set()))
         flagged = super().build(view)   # the state markers of the regions in a state
+        city = city_label_cells(view)
+        for marker in flagged.markers:   # a mark stays on the row of its region's name (#68)
+            name, badge, _colour = self._region_text(marker.item, view)
+            length = 2 + len(f"{name} {badge}".strip())
+            marker.x, marker.y = self._region_cell(marker.item, (marker.x, marker.y), length, city)
         marked = {region["code"] for region in self.items}
         markers = [*flagged.markers,
                    *self._region_markers(view, marked, {(marker.x, marker.y) for marker in flagged.markers})]
@@ -732,39 +749,60 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
     def _floods_current(self) -> bool:
         return self.floods_time is not None and time.time() - self.floods_time <= self.stale_after_seconds
 
+    def _region_text(self, region: dict, view: View) -> tuple[str, str, str | None]:
+        """(name, flood badge, the badge's colour) of a region in this view: the name from
+        LABEL_MIN_ZOOM on, the badge while it has active flood points; "" for none."""
+        active, _today, colour = flood_summary(region["floods"]) if self._floods_current() else (0, 0, None)
+        return (region["region"] if view.zoom >= LABEL_MIN_ZOOM else "",
+                f"≈{active}" if colour is not None else "", colour)
+
+    @staticmethod
+    def _region_cell(region: dict, cell: tuple[int, int], length: int, city: set[tuple[int, int]]) -> tuple[int, int]:
+        """Where a region's mark and text (`length` cells) start: its point, or the row below when
+        the city's label (city_label_cells) would cover them. The Sé always starts under the city's
+        name, at every zoom, while the city's point is in the view."""
+        x, y = cell
+        if region["code"] == CITY_REGION and city:
+            # The label's first cell is one after the blank one; its name, two after that ("• ").
+            return min(city)[0] + 3, min(city)[1] + 1
+        return x, y + 1 if any((x + dx, y) in city for dx in range(length)) else y
+
     def _region_markers(self, view: View, marked: set[str], taken: set | None = None) -> list[Marker]:
         """Each region's name from LABEL_MIN_ZOOM on, biggest region first, a name
         that would cover another one left out; and the number of active flood
         points after it (below that zoom, a mark alone). `marked` are the regions
-        with a state marker at their point: their text starts after it."""
-        floods_current = self._floods_current()
-        named = view.zoom >= LABEL_MIN_ZOOM
+        with a state marker at their point: their text starts after it. A text the
+        city's temperature label would cover goes one row below (#68): the Sé is
+        at the city's own point."""
+        city = city_label_cells(view)
         taken = set(taken or ())   # cells of the state markers: a name does not cover them
         texts: set = set()         # cells of the names and badges drawn so far
         markers: list[Marker] = []
-        for region in sorted(self.regions, key=lambda region: -region["area"]):
+        # The Sé first: it is small, and its name under the city's label is not left out for a neighbour's.
+        for region in sorted(self.regions, key=lambda region: (region["code"] != CITY_REGION, -region["area"])):
             cell = view.to_cell(region["lon"], region["lat"])
             if cell is None:
                 continue
-            active, _today, colour = flood_summary(region["floods"]) if floods_current else (0, 0, None)
-            if not named and colour is None:
+            name, badge, colour = self._region_text(region, view)
+            if not name and not badge:
                 continue
-            x = cell[0] + (2 if region["code"] in marked else 0)
-            name = region["region"] if named else ""
-            badge = f"≈{active}" if colour is not None else ""
-            span = {(x + dx, cell[1]) for dx in range(len(name) + (1 if name and badge else 0) + len(badge))}
+            length = len(f"{name} {badge}".strip())
+            offset = 2 if region["code"] in marked else 0
+            x, y = self._region_cell(region, cell, offset + length, city)
+            x += offset
+            span = {(x + dx, y) for dx in range(length)}
             # A blank cell between two texts: "SapopembaSão Mateus" read as one name.
-            around = span | {(x - 1, cell[1]), (x + len(span), cell[1])}
+            around = span | {(x - 1, y), (x + len(span), y)}
             if span & taken or around & texts:
                 continue
             taken |= span
             texts |= span
             selected = self._is_selected(region)
             if name:
-                markers.append(Marker(x, cell[1], LABEL_COLOR, label=name, item=region, selected=selected))
+                markers.append(Marker(x, y, LABEL_COLOR, label=name, item=region, selected=selected))
             if badge:
                 start = x + len(name) + (1 if name else 0)
-                markers.append(Marker(start, cell[1], colour, label=badge, item=region, selected=selected))
+                markers.append(Marker(start, y, colour, label=badge, item=region, selected=selected))
         return markers
 
     def hit_test_all(self, x: int, y: int, radius: float | None = None):

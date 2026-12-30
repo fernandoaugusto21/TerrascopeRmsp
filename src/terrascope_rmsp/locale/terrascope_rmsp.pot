@@ -278,7 +278,7 @@ msgstr ""
 
 #: src/terrascope_rmsp/sources/enel.py:582
 #, python-format
-msgid "no outline: under 100, or no open data (EDP SP, Elektro: %d cities)"
+msgid "not shown: %(most)d or fewer, or no open data (EDP SP, Elektro: %(cities)d cities)"
 msgstr ""
 
 #: src/terrascope_rmsp/sources/enel.py:586
