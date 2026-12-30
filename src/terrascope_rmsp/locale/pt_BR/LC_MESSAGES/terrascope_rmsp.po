@@ -611,3 +611,6 @@ msgstr "CLIENTES"
 
 msgid "estimated: %(households)s households (IBGE, Censo 2022), scaled to Enel's total for the capital"
 msgstr "estimativa: %(households)s domicílios (IBGE, Censo 2022), ajustados ao total da Enel na capital"
+
+msgid "not in the system's volume"
+msgstr "fora do volume do sistema"

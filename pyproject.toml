@@ -31,7 +31,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "babel>=2.12"]  # babel: the translation test reads the catalogue
+dev = ["pytest>=8", "babel>=2.12", "osmium>=4"]  # babel: the translation test; osmium: the water file's
 
 [project.entry-points."terrascope.tabs"]
 grande_sp = "terrascope_rmsp.tabs:grande_sp_tabs"
