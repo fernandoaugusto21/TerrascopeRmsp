@@ -44,6 +44,8 @@ mapa base, como na aba CLIMA.
 | `geosampa_piscinoes` | (chave na legenda) | GeoSampa `geoportal:reservatorio_amortecimento` (WFS, CC BY-SA 4.0): os 72 piscinões da cidade de São Paulo | 30 dias; guardado para uso offline | desligada ao abrir a aba; contornos sempre, marcas a partir do zoom 128, nomes a partir do 1024; clique para ver volume, córrego, bacia, gestão e se há monitoramento em tempo real |
 | `enel_falta_luz` | (chave na legenda) | Mapa de ocorrências da Enel SP (o servlet por trás da página pública): clientes sem luz, ocorrências e equipes por município, e as ocorrências abertas da capital por bairro; contornos da malha do IBGE e dos 96 distritos do GeoSampa | 10 min (contornos: 30 dias); guardado para uso offline | desligada ao abrir a aba; os 24 municípios atendidos pela Enel contornados em braille, com um tom suave por dentro, pelos clientes sem luz (76–999, 1.000–9.999, 10.000+), a capital por distrito; rótulos `[contagem][fração]` junto do nome a partir do zoom 128 (municípios) e `Nome [contagem][≈fração]` a partir do 300 (distritos, fração estimada pelo Censo 2022 do IBGE); clique para ver os números (veja abaixo) |
 | `osm_energia` | (chave na legenda) | Linhas de transmissão de 88 kV ou mais e subestações do OpenStreetMap nos 39 municípios (ODbL), um arquivo gerado toda semana junto com o do viário | no máximo uma vez por semana; guardado para uso offline | desligada ao abrir a aba; uma cor por classe de tensão (345 kV ou mais e 230 kV a partir do zoom 16, 138 kV do 48, 88 kV do 96), subestações a partir do 256, nomes a partir do 1024; clique numa subestação para ver a operadora e a tensão |
+| `geosampa_onibus` | (chave na legenda) | GeoSampa `geoportal:corredor_onibus` e `geoportal:terminal_onibus` (WFS, CC BY-SA 4.0): os corredores de ônibus municipais (SPTrans) e metropolitanos (EMTU/ARTESP) e 50 terminais | 30 dias; guardado para uso offline | desligada ao abrir a aba; uma cor para os corredores municipais, outra para os metropolitanos, cinza para os previstos; terminais a partir do zoom 128, nomes a partir de 512; clique para ver os campos |
+| `osm_trilhos` | (chave na legenda) | linhas e estações do metrô e dos trens metropolitanos no OpenStreetMap (ODbL), arquivo gerado toda semana com o das vias; situação das linhas 1 a 5, 15 e 17 pela página do Metrô | malha no máximo uma vez por semana, guardada para uso offline; situação a cada 5 min enquanto ligada | desligada ao abrir a aba; uma cor por linha, estações a partir do zoom 128, nomes a partir de 512; a linha com problema aparece na legenda; clique numa linha ou estação para ver operadora e situação (veja abaixo) |
 
 Os nomes das camadas mantêm o prefixo `br_` que tinham no TerrascopeBr: a ordem de desenho (por nome, entre os
 pacotes instalados) e as escolhas de ligado/desligado guardadas entre as execuções dependem deles.
@@ -138,7 +140,7 @@ Paulo, como o GeoSampa.
 
 Duas camadas formam o grupo de energia (#46): os clientes sem luz (`enel_falta_luz`) e a rede elétrica
 (`osm_energia`). Os títulos na legenda começam com "Energia ·", as duas ficam desligadas ao abrir a aba e são
-desenhadas por último, sobre o radar, as regiões do CGE e os avisos do INMET (`draw_after`), a rede sobre as faltas.
+desenhadas perto do fim, sobre o radar, as regiões do CGE e os avisos do INMET (`draw_after`), a rede sobre as faltas.
 
 **Clientes sem luz.** A página de ocorrências da Enel SP lê um servlet sem chave; a camada lê o resumo
 (`ocorrencias?site=pt-saopaulo`) a cada 10 minutos enquanto ligada. O município com mais de 75 clientes sem luz
@@ -174,6 +176,28 @@ várias) e com as subestações de transmissão, distribuição, transição, co
 industriais, de tração e de distribuição menor ficam de fora), e grava `rmsp-energia.json.gz` (formato em
 `src/terrascope_rmsp/power_format.py`). O workflow do viário publica o arquivo na mesma release `roads-<hora>`. À mão:
 `python packaging/roads/build_power.py --pbf sudeste-latest.osm.pbf --out out/rmsp-energia.json.gz`.
+
+### Grupo de transporte
+
+Duas camadas formam o grupo de transporte (#47): os corredores e terminais de ônibus (`geosampa_onibus`) e a malha de
+trilhos (`osm_trilhos`). Os títulos na legenda começam com "Transporte ·", as duas ficam desligadas ao abrir a aba e são
+desenhadas depois do grupo de energia, os trilhos sobre os corredores.
+
+**Malha de trilhos.** `packaging/roads/build_rail.py` lê as relações de rota das linhas (metrô 1 a 6, 15 e 17, trens 7 a
+13, o Expresso Aeroporto e o Aeromóvel do aeroporto) no mesmo extrato da Geofabrik do arquivo das vias: os trilhos e as
+paradas. As paradas de mesmo nome a até 600 m são uma estação só. Os nomes, as cores e as operadoras das linhas são uma
+tabela em `src/terrascope_rmsp/rail_format.py`, porque o OpenStreetMap ainda traz operadoras antigas em algumas. O
+arquivo é `rmsp-trilhos.json.gz`, publicado na mesma release `roads-<hora>`; uma linha não encontrada interrompe a
+geração. À mão: `python packaging/roads/build_rail.py --pbf sudeste-latest.osm.pbf --out out/rmsp-trilhos.json.gz`.
+
+**Situação das linhas.** A página "Direto do Metrô", do próprio Metrô (sem chave), lista as linhas 1 a 5, 15 e 17,
+inclusive as concedidas. A camada lê a página a cada 5 minutos enquanto ligada, cita o Metrô no mapa e mostra a situação
+como ela vem; uma leitura com mais de 30 minutos não aparece. As outras linhas dizem "sem fonte aberta": a página de
+situação e a API da ARTESP recusam programas, os termos de uso da Trivia Trens proíbem a leitura automatizada, a TIC
+Trens reserva o conteúdo dela, e a API do Direto dos Trens exige um token pessoal.
+
+**Ônibus.** Os corredores e terminais são os do GeoSampa, na data que a caixa de informações mostra. A posição dos
+veículos (Olho Vivo, da SPTrans) exige um token pessoal e não é lida.
 
 ### Redução de pressão da Sabesp
 
