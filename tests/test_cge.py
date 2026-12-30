@@ -446,11 +446,24 @@ def test_the_se_is_named_on_the_row_below_the_label_of_the_city(layer, zoom):
     view = View(-46.63, -23.55, zoom, 187, 76)
     markers = layer.build(view).markers
     [se] = [marker for marker in markers if marker.item["code"] == "SE"]
-    assert se.label and se.y == _city_row(view) + 1
+    assert se.label and (se.x, se.y) == (view.to_cell(*cge.CITY_POINT)[0] + 2, _city_row(view) + 1)
     # No name touches the city's label, even selected with its temperature.
     city = cge.city_label_cells(view)
     assert not [marker.label for marker in markers
                 if any((marker.x + dx, marker.y) in city for dx in range(len(marker.label or "*")))]
+
+
+def test_the_se_is_not_left_out_for_a_bigger_neighbour_on_its_row(layer):
+    view = View(-46.63, -23.55, 144, 187, 76)
+    x, y = view.to_cell(*cge.CITY_POINT)
+    def region(code, name, x, y, area):
+        return {"code": code, "region": name, "area": area, "floods": [],
+                "lon": view.origin_lon + (x + 0.5) * view.lon_span / view.width,
+                "lat": view.origin_lat - (y + 0.5) * view.lat_span / view.height}
+    layer.floods_time = None
+    layer.regions = [region("PI", "Pinheiros", x - 8, y + 1, 2.0), region("SE", "Sé", x - 1, y, 1.0)]
+    assert [(marker.label, marker.x, marker.y) for marker in layer._region_markers(view, set())] == [
+        ("Sé", x + 2, y + 1), ("Pinheiros", x - 8, y + 1)]
 
 
 @pytest.mark.parametrize("zoom", (64, 256))

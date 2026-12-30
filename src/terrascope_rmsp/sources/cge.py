@@ -295,6 +295,7 @@ CITY_LAYER = GlobalTempLayer.name   # the city temperature labels of the tab (Te
 CITY_NAME = "São Paulo"
 CITY_POINT = municipalities.LABEL_POINTS[SAO_PAULO]   # the Sé (lon, lat): the label's point in TerrascopeBrCore
 CITY_STATE = "35"                   # IBGE code of the state: what municipalities.ready_places() is keyed by
+CITY_REGION = "SE"                  # the subprefeitura at the city's own point
 CITY_LABEL_CELLS = len("* São Paulo -10°C")   # the city's label at its widest: selected, icon and temperature
 FLOOD_ROWS = 3                      # flood points listed in the info box, then "+K more"
 NBSP = "\u00a0"                    # a number stays with its unit, and a count with its word
@@ -708,7 +709,8 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         city = city_label_cells(view)
         for marker in flagged.markers:   # a mark stays on the row of its region's name (#68)
             name, badge, _colour = self._region_text(marker.item, view)
-            marker.y = self._region_row((marker.x, marker.y), 2 + len(f"{name} {badge}".strip()), city)
+            length = 2 + len(f"{name} {badge}".strip())
+            marker.x, marker.y = self._region_cell(marker.item, (marker.x, marker.y), length, city)
         marked = {region["code"] for region in self.items}
         markers = [*flagged.markers,
                    *self._region_markers(view, marked, {(marker.x, marker.y) for marker in flagged.markers})]
@@ -755,11 +757,15 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
                 f"≈{active}" if colour is not None else "", colour)
 
     @staticmethod
-    def _region_row(cell: tuple[int, int], length: int, city: set[tuple[int, int]]) -> int:
-        """The row of a region's mark and text, `length` cells from its point on: the point's
-        own, or the one below when the city's label (city_label_cells) would cover them."""
+    def _region_cell(region: dict, cell: tuple[int, int], length: int, city: set[tuple[int, int]]) -> tuple[int, int]:
+        """Where a region's mark and text (`length` cells) start: its point, or the row below when
+        the city's label (city_label_cells) would cover them. The Sé then starts under the city's
+        name, clear of its neighbours to the west (Pinheiros, on that row at some zooms)."""
         x, y = cell
-        return y + 1 if any((x + dx, y) in city for dx in range(length)) else y
+        if not any((x + dx, y) in city for dx in range(length)):
+            return x, y
+        # The label's first cell is one after the blank one; its name, two after that ("• ").
+        return (min(x for x, _y in city) + 3 if region["code"] == CITY_REGION else x), y + 1
 
     def _region_markers(self, view: View, marked: set[str], taken: set | None = None) -> list[Marker]:
         """Each region's name from LABEL_MIN_ZOOM on, biggest region first, a name
@@ -772,16 +778,18 @@ class CgeAlertsLayer(inmet.InmetAlertsLayer):
         taken = set(taken or ())   # cells of the state markers: a name does not cover them
         texts: set = set()         # cells of the names and badges drawn so far
         markers: list[Marker] = []
-        for region in sorted(self.regions, key=lambda region: -region["area"]):
+        # The Sé first: it is small, and its name under the city's label is not left out for a neighbour's.
+        for region in sorted(self.regions, key=lambda region: (region["code"] != CITY_REGION, -region["area"])):
             cell = view.to_cell(region["lon"], region["lat"])
             if cell is None:
                 continue
             name, badge, colour = self._region_text(region, view)
             if not name and not badge:
                 continue
-            x = cell[0] + (2 if region["code"] in marked else 0)
             length = len(f"{name} {badge}".strip())
-            y = self._region_row(cell, x - cell[0] + length, city)
+            offset = 2 if region["code"] in marked else 0
+            x, y = self._region_cell(region, cell, offset + length, city)
+            x += offset
             span = {(x + dx, y) for dx in range(length)}
             # A blank cell between two texts: "SapopembaSão Mateus" read as one name.
             around = span | {(x - 1, y), (x + len(span), y)}
